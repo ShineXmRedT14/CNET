@@ -204,10 +204,10 @@ definition of CNET_PLATFORM_LINUX in the <cnet_platform.h> file
 		size_t ifac = 0;
 		for (ifa = ifaddr; ifa != NULL; ifa = ifa->ifa_next)
 		{
+			if (route->count >= CNET_IFMAX) break;
+
 			strncpy(route->iface[route->count], ifa->ifa_name, IFNAMSIZ-1);
 			route->iface[route->count][IFNAMSIZ-1] = '\0';
-
-			if (route->count >= CNET_IFMAX) {break;}
 
 			if (
 				strcmp(route->iface[ifac], "lo") != 0 && strcmp(route->iface[ifac], "lo0") != 0 &&
@@ -425,7 +425,8 @@ definition of CNET_PLATFORM_LINUX in the <cnet_platform.h> file
 
 		for (d = localdevs; d != NULL; d = d->next) {
 			for (pcap_addr_t *a = d->addresses; a != NULL; a = a->next) {
-				if (route->count >= CNET_IFMAX) {break;}
+				if (route->count >= CNET_IFMAX) break;
+
 				strncpy(route->iface[route->count], d->name, IFNAMSIZ-1);
 
 				if (a->addr && a->addr->sa_family == AF_INET)
@@ -441,15 +442,16 @@ definition of CNET_PLATFORM_LINUX in the <cnet_platform.h> file
 					if (strcmp(fip, "127.0.0.1") != 0)
 					{
 						for (int i = 0; i < CNET_LOCMAX; i++) {
+							if (route->local_count >= CNET_LOCMAX) break;
+
 							if (i == 15) {
 								route->local[route->local_count][i] = '\0';
+								route->local_count++;
 								break;
 							}
 
 							route->local[route->local_count][i] = fip[i];
 						}
-
-						route->local_count++;
 					}
 				}
 
@@ -497,13 +499,13 @@ definition of CNET_PLATFORM_LINUX in the <cnet_platform.h> file
 						route->dmac[b] = arp->table[i].bPhysAddr[b];
 					}
 
-					free(arp);
 					break;
 				}
 			}
 		}
 
 		free(arp);
+
 		if (route->dmac[0] == 0x00 && route->dmac[1] == 0x00 && route->dmac[2] == 0x00 && route->dmac[3] == 0x00 && route->dmac[4] == 0x00 && route->dmac[5] == 0x00)
 		{
 			return CNET_N_FND;

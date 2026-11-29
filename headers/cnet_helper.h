@@ -54,6 +54,7 @@
 
 typedef enum
 {
+    CNET_FND = 1,
 	CNET_SCFL = 0,
 	CNET_ERR_IFADDRS = -1,
 	CNET_ERR_SOCKET = -2,
@@ -67,7 +68,8 @@ typedef enum
 	CNET_ERR_IFINDEX = -10,
 	CNET_ERR_BIND = -11,
 	CNET_ERR_SETSOCKOPT_QDISC = -12,
-	CNET_ERR_SETSOCKOPT_LOSS = -13
+	CNET_ERR_SETSOCKOPT_LOSS = -13,
+    CNET_N_FND = -14
 } cnet_errno_t;
 
 struct cnet_dipv6
@@ -173,7 +175,7 @@ static inline cnet_errno_t CNET_HELPER_SET_IP_SRC(union cnet_packet_fast_config 
 {
     int src_len = strlen(src);
 
-    if (src_len+1 >= CNET_MAX_IPLEN) return CNET_OVERFLOW;
+    if (src_len+1 > CNET_MAX_IPLEN) return CNET_OVERFLOW;
 
     for (int i = 0; i <= src_len; i++) {
         if (i != src_len) {
@@ -192,7 +194,7 @@ static inline cnet_errno_t CNET_HELPER_SET_IP_DST(union cnet_packet_fast_config 
 {
     int dst_len = strlen(dst);
 
-    if (dst_len+1 >= CNET_MAX_IPLEN) return CNET_OVERFLOW;
+    if (dst_len+1 > CNET_MAX_IPLEN) return CNET_OVERFLOW;
 
     for (int i = 0; i <= dst_len; i++) {
         if (i != dst_len) {
@@ -211,7 +213,7 @@ static inline cnet_errno_t CNET_HELPER_SET_ETH_SRC(union cnet_packet_fast_config
 {
     int src_len = strlen(src);
 
-    if (src_len+1 >= CNET_MAX_ETHLEN) return CNET_OVERFLOW;
+    if (src_len+1 > CNET_MAX_ETHLEN) return CNET_OVERFLOW;
 
     for (int i = 0; i <= src_len; i++) {
         if (i != src_len) {
@@ -230,7 +232,7 @@ static inline cnet_errno_t CNET_HELPER_SET_ETH_DST(union cnet_packet_fast_config
 {
     int dst_len = strlen(dst);
 
-    if (dst_len+1 >= CNET_MAX_ETHLEN) return CNET_OVERFLOW;
+    if (dst_len+1 > CNET_MAX_ETHLEN) return CNET_OVERFLOW;
 
     for (int i = 0; i <= dst_len; i++) {
         if (i != dst_len) {

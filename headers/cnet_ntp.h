@@ -34,7 +34,7 @@
 #define CNET_NTP_MD_CNTRL 0x6
 #define CNET_NTP_MD_PRIVATE 0x7
 
-struct cnet_short
+struct cnet_ntp_short
 {
 	uint16_t sec;
 	uint16_t frc;

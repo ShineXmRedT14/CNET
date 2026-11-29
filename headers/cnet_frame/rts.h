@@ -7,7 +7,7 @@
 
 struct cnet_frame_rts
 {
-	struct cnet_frame_types cnet_type;
+	struct cnet_frame_type cnet_type;
 	uint16_t id;
 	uint8_t ra[6];
 	uint8_t ta[6];
