@@ -1,6 +1,6 @@
 # VERSION
 ---
-Current Version: CNET-1.91.21-Beta
+Current Version: CNET-1.91.51-Beta
 ---
 # Versions
 ---
@@ -23,3 +23,5 @@ CNET-1.9.52-Alpha: Fixed very much bugs;
 CNET-1.91.01-Beta: tested protocols, fixed some bugs;
 
 CNET-1.91.21-Beta: Fixed much bugs;
+
+CNET-1.91.51-Beta: Fixed much bugs && fixed some docs;
