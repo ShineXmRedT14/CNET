@@ -1,6 +1,6 @@
 # VERSION
 ---
-Current Version: CNET-1.91.01-Beta
+Current Version: CNET-1.91.21-Beta
 ---
 # Versions
 ---
@@ -18,3 +18,4 @@ CNET-1.9.01-Alpha: Added numerous new functions, updated examples and docs, rewr
 CNET-1.9.11-Alpha: Fixed some bugs, rewrote expand info structure for truly name (not only l4)
 CNET-1.9.52-Alpha: Fixed very much bugs
 CNET-1.91.01-Beta: tested protocols, fixed some bugs
+CNET-1.91.21-Beta: Fixed much bugs
