@@ -168,13 +168,25 @@ int main(void)
     struct cnet_buffer buf;
     CNET_MEMSET(&buf, sizeof(buf));
 
-    /* --- 1. Describe the packet (host order) --- */
+    /* --- 2. Reserve the layers in the buffer --- */
+    int offset = 0;
+    uint8_t *pkt = CNET_PACKET_UPTR(&buf, 0);
+
+    struct cnet_ether *eth = CNET_EXTRA_LAYER(struct cnet_ether, pkt, &offset);
+    struct cnet_ip    *ip  = CNET_EXTRA_LAYER(struct cnet_ip,    pkt, &offset);
+    struct cnet_tcp   *tcp = CNET_EXTRA_LAYER(struct cnet_tcp,   pkt, &offset);
+
+    /* --- 3. Fill everything and compute checksums --- */
     union cnet_packet_fast_config cfg;
     CNET_MEMSET(&cfg, sizeof(cfg));
 
     CNET_HELPER_SET_ETH_SRC(&cfg, "02:00:00:00:00:01");
     CNET_HELPER_SET_ETH_DST(&cfg, "02:11:22:33:44:55");
     cfg.eth.next = CNET_ETH_IP;
+    
+    if (CNET_PACKET_ETHER_FAST_SET(&cfg, eth) != CNET_SCFL) return 1;
+
+    CNET_MEMSET(&cfg, sizeof(cfg)); // Memset union
 
     CNET_HELPER_SET_IP_SRC(&cfg, "192.168.1.10");
     CNET_HELPER_SET_IP_DST(&cfg, "192.168.1.1");
@@ -183,6 +195,10 @@ int main(void)
     cfg.ip.proto = CNET_IP_TCP;
     cfg.ip.id    = 0x1234;
     cfg.ip.frag  = 0;
+    
+    if (CNET_PACKET_IP_FAST_SET(&cfg, ip, CNET_IP_NOPTIONS) != CNET_SCFL) return 1;
+
+    CNET_MEMSET(&cfg, sizeof(cfg)); // Memset union
 
     cfg.tcp.src   = 40000;
     cfg.tcp.dst   = CNET_PORT_HTTP;
@@ -193,17 +209,6 @@ int main(void)
     cfg.tcp.win   = CNET_TCP_WIN;
     cfg.tcp.uptr  = 0;
 
-    /* --- 2. Reserve the layers in the buffer --- */
-    int offset = 0;
-    uint8_t *pkt = CNET_PACKET_UPTR(&buf, 0);
-
-    struct cnet_ether *eth = CNET_EXTRA_LAYER(struct cnet_ether, pkt, &offset);
-    struct cnet_ip    *ip  = CNET_EXTRA_LAYER(struct cnet_ip,    pkt, &offset);
-    struct cnet_tcp   *tcp = CNET_EXTRA_LAYER(struct cnet_tcp,   pkt, &offset);
-
-    /* --- 3. Fill everything and compute checksums --- */
-    if (CNET_PACKET_ETHER_FAST_SET(&cfg, eth) != CNET_SCFL) return 1;
-    if (CNET_PACKET_IP_FAST_SET(&cfg, ip, CNET_IP_NOPTIONS) != CNET_SCFL) return 1;
     if (CNET_PACKET_TCP_FAST_SET(&cfg, tcp, ip, CNET_ETH_IP) != CNET_SCFL) return 1;
 
     CNET_SIZE_SET(&buf, 0, offset);
@@ -225,14 +230,20 @@ int main(void)
 ### The same idea for UDP
 
 ```c
-cfg.ip.proto = CNET_IP_UDP;
-cfg.udp.src  = 5353;
-cfg.udp.dst  = CNET_PORT_DNS;
-
 struct cnet_ip  *ip  = CNET_EXTRA_LAYER(struct cnet_ip,  pkt, &offset);
 struct cnet_udp *udp = CNET_EXTRA_LAYER(struct cnet_udp, pkt, &offset);
 
+CNET_MEMSET(&cfg, sizeof(cfg)); // Memset union
+
+cfg.ip.proto = CNET_IP_UDP;
+
 CNET_PACKET_IP_FAST_SET(&cfg, ip, CNET_IP_NOPTIONS);
+
+CNET_MEMSET(&cfg, sizeof(cfg)); // Memset union
+
+cfg.udp.src  = 5353;
+cfg.udp.dst  = CNET_PORT_DNS;
+
 CNET_PACKET_UDP_FAST_SET(&cfg, udp, ip, CNET_ETH_IP);
 ```
 

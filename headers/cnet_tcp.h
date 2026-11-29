@@ -23,13 +23,14 @@
 #define CNET_TCP_PSH 0x0008
 #define CNET_TCP_ACK 0x0010
 #define CNET_TCP_URG 0x0020
+#define CNET_TCP_ECE 0x0040
+#define CNET_TCP_CWR 0x0080
 
 #define CNET_TCP_INFO_LOCAL 0xBC
 #define CNET_TCP_INFO_WIFI 0xBA
 
 #define CNET_TCP_DOFF 0x0005
-#define CNET_TCP_RES1 0x0000
-#define CNET_TCP_RES2 0x0000
+#define CNET_TCP_RES 0x0000
 #define CNET_TCP_WIN 0xFFFF
 
 enum cnet_state_ca
@@ -91,15 +92,13 @@ struct cnet_tcp
 	uint32_t aseq;
 
 #if __BYTE_ORDER == __LITTLE_ENDIAN
-    uint16_t res1:4;
+    uint16_t res:4;
     uint16_t doff:4;
-    uint16_t flags:6;
-    uint16_t res2:2;
+    uint16_t flags:8;
 #elif __BYTE_ORDER == __BIG_ENDIAN
     uint16_t doff:4;
-    uint16_t res1:4;
-    uint16_t res2:2;
-    uint16_t flags:6;
+    uint16_t res:4;
+    uint16_t flags:8;
 #else
 #error "Big/Little Endians bytes-error"
 #endif

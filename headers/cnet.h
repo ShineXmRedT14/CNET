@@ -135,6 +135,10 @@ cnet_errno_t CNET_PACKET_ETHER_FAST_SET(union cnet_packet_fast_config *pfc, stru
             }
 
 		    uint8_t *data = (uint8_t *)hdr + TPACKET_ALIGN(sizeof(struct tpacket_hdr));
+			if (buff->size[i] > ring->frame_size - TPACKET_ALIGN(sizeof(struct tpacket_hdr))) {
+				fprintf(stderr, "Error: packet size (%zu) exceeds ring frame capacity (%zu), packet number in the buffer: %d\n", (size_t)buff->size[i], (size_t)(ring->frame_size - TPACKET_ALIGN(sizeof(struct tpacket_hdr))), i);
+			}
+
 		    memcpy(data, buff->buff[i], buff->size[i]);
 		    hdr->tp_len = buff->size[i];
 		    hdr->tp_status = TP_STATUS_SEND_REQUEST;
@@ -263,21 +267,21 @@ static inline void CNET_IPV6_VTC(void *ipv6, struct cnet_dipv6 *dipv6)
 {
 	struct cnet_ipv6 *cipv6 = (struct cnet_ipv6 *)ipv6;
 	uint32_t nvtc = (uint32_t)(dipv6->version & 0x0F) << 28 | (uint32_t)(dipv6->tc & 0xFF) << 20 | (uint32_t)(dipv6->flow & 0xFFFFF);
-	cipv6->vtc = nvtc;
+	cipv6->vtc = CNET_BIG32(nvtc);
 }
 
 static inline void CNET_ICMPV6_RSO(void *icmpv6, struct cnet_dicmpv6 *dicmpv6)
 {
 	struct cnet_icmpv6 *cicmpv6 = (struct cnet_icmpv6 *)icmpv6;
 	uint32_t nrso = ((uint32_t)(dicmpv6->r & 0x1) << 2 | (uint32_t)(dicmpv6->s & 0x1) << 1 | (uint32_t)(dicmpv6->o & 0x1)) << 29;
-	cicmpv6->CNET_ICMPV6_MACROS_NA.rso = nrso;
+	cicmpv6->CNET_ICMPV6_MACROS_NA.rso = CNET_BIG32(nrso);
 }
 
 static inline void CNET_VLAN_VDP(void *vlan, struct cnet_dvlan *dvlan)
 {
 	struct cnet_vlan *cvlan = (struct cnet_vlan *)vlan;
 	uint16_t nvdp = (uint16_t)(dvlan->p & 0x7) << 13 | (uint16_t)(dvlan->d & 0x1) << 12 | (uint16_t)(dvlan->v & 0x0FFF);
-	cvlan->vdp = nvdp;
+	cvlan->vdp = CNET_BIG16(nvdp);
 }
 
 static inline void CNET_DIRECT_SWAP16(uint8_t *uptr, size_t id)

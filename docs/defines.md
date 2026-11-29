@@ -230,13 +230,14 @@ Aliases: `CNET_ICMPV6_MACROS_RAW`, `_ECHO`, `_RA`, `_NA`, `_MTU`.
 | `CNET_TCP_PSH` | 0x0008 |
 | `CNET_TCP_ACK` | 0x0010 |
 | `CNET_TCP_URG` | 0x0020 |
+| `CNET_TCP_ECE` | 0x0040 |
+| `CNET_TCP_CWR` | 0x0080 |
 
 ### Defaults
 | Macro | Value |
 |---|---|
 | `CNET_TCP_DOFF` | 0x0005 |
-| `CNET_TCP_RES1` | 0x0000 |
-| `CNET_TCP_RES2` | 0x0000 |
+| `CNET_TCP_RES` | 0x0000 |
 | `CNET_TCP_WIN` | 0xFFFF |
 
 ### `CNET_PACKET_TCP_FAST_SET_INFO` mode

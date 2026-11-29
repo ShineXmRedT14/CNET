@@ -48,6 +48,7 @@ struct cnet_ip_bytes
 
 struct cnet_ip_timestamp
 {
+    uint8_t type;
 	uint8_t len;
 	uint8_t ptr;
 #if __BYTE_ORDER == __LITTLE_ENDIAN

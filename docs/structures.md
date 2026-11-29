@@ -300,10 +300,9 @@ Not every field is filled on every platform; see
 | `dst` | `uint16_t` | destination port |
 | `seq` | `uint32_t` | sequence number |
 | `aseq` | `uint32_t` | acknowledgment number |
-| `res1` | 4-bit | reserved |
+| `res` | 4-bit | reserved |
 | `doff` | 4-bit | data offset (32-bit words) |
-| `flags` | 6-bit | control bits |
-| `res2` | 2-bit | reserved |
+| `flags` | 8-bit | control bits |
 | `win` | `uint16_t` | window |
 | `sum` | `uint16_t` | checksum |
 | `uptr` | `uint16_t` | urgent pointer |

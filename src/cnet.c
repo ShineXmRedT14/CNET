@@ -527,11 +527,14 @@ definition of CNET_PLATFORM_LINUX in the <cnet_platform.h> file
 			pkthdr.caplen = (uint32_t)cbuf->size[i];
 
 			if (pcap_sendqueue_queue(cbuf->buffer, &pkthdr, cbuf->buff[i]) < 0) {
-				continue;
+				fprintf(stderr, "pcap_sendqueue_queue - error. packet number: %d", i);
+				return;
 			}
 
 			cbuf->pos++;
 		}
+
+		cbuf->pos = ind - 1;
 	}
 
 	void CNET_BUFFER_INIT(struct cnet_buffer *cbuf)
@@ -593,6 +596,7 @@ cnet_errno_t CNET_PACKET_TCP_FAST_SET(union cnet_packet_fast_config *pfc, struct
 	tcp->win = CNET_BIG16((uint16_t)pfc->tcp.win);
 	tcp->uptr = CNET_BIG16((uint16_t)pfc->tcp.uptr);
 
+	tcp->sum = 0;
 	tcp->sum = CNET_L4_CSUM(type, ip, tcp, sizeof(*tcp));
 
 	return CNET_SCFL;
@@ -609,6 +613,7 @@ cnet_errno_t CNET_PACKET_UDP_FAST_SET(union cnet_packet_fast_config *pfc, struct
 	udp->dst = CNET_BIG16((uint16_t)pfc->udp.dst);
 	udp->len = CNET_BIG16(sizeof(*udp));
 
+	udp->sum = 0;
 	udp->sum = CNET_L4_CSUM(type, ip, udp, sizeof(*udp));
 
 	return CNET_SCFL;
@@ -652,7 +657,7 @@ cnet_errno_t CNET_PACKET_IP_FAST_SET(union cnet_packet_fast_config *pfc, struct 
 
 	ip->ihl = (uint8_t)(IP_IHL_DECODE(ihl) & 0x0F);
 	ip->version = CNET_IP_VERSION;
-	ip->type = CNET_IP_TYPE;
+	ip->type = (uint8_t)pfc->ip.type;
 	ip->len = CNET_BIG16((uint16_t)(ihl+reserve));
 	ip->id = CNET_BIG16((uint16_t)pfc->ip.id);
 	ip->frag = CNET_BIG16((uint16_t)pfc->ip.frag);
@@ -662,6 +667,7 @@ cnet_errno_t CNET_PACKET_IP_FAST_SET(union cnet_packet_fast_config *pfc, struct 
 	ip->CNET_IP_MACROS_SRC32 = bsrc.bytes.b32its;
 	ip->CNET_IP_MACROS_DST32 = bdst.bytes.b32its;
 
+	ip->sum = 0;
 	ip->sum = CNET_L3_CSUM(ip, sizeof(*ip));
 
 	return CNET_SCFL;
