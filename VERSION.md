@@ -1,6 +1,6 @@
 # VERSION
 ---
-Current Version: CNET-1.91.51-Beta
+Current Version: CNET-1.92.01-Beta
 ---
 # Versions
 ---
@@ -25,3 +25,5 @@ CNET-1.91.01-Beta: tested protocols, fixed some bugs;
 CNET-1.91.21-Beta: Fixed much bugs;
 
 CNET-1.91.51-Beta: Fixed much bugs && fixed some docs;
+
+CNET-1.92.01-Beta: Rewrited CNET_CONFIGURE function (linux, windows versions)

@@ -488,3 +488,4 @@ Aliases: `CNET_DHCP_MACROS_CADDR8/32`, `_YADDR8/32`, `_NADDR8/32`,
 ## Route limits (`cnet_route.h`)
 
 `CNET_IFMAX` = 32, `CNET_LOCMAX` = 16.
+`CNET_ACTIVE -13532` - Switcher for CNET_CONFIGURE function

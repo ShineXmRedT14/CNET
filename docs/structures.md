@@ -417,17 +417,41 @@ Aliases: `CNET_DHCP_MACROS_CADDR8/32`, `_YADDR8/32`, `_NADDR8/32`,
 
 ## Routing (`cnet_route.h`)
 
+struct cnet_route
+    {
+	    char iface[CNET_IFMAX][IFNAMSIZ];
+		bpf_u_int32 iface_flags[CNET_IFMAX];
+		int dlt[CNET_IFMAX];
+
+	    char active[IFNAMSIZ];
+	    int count;
+
+	    char local[CNET_LOCMAX][CNET_LOCMAX];
+	    int local_count;
+
+	    uint8_t smac[6];
+	    uint8_t dmac[6];
+
+	    union
+	    {
+		    uint8_t i8p[4];
+		    uint32_t i32p;
+	    } ip;
+    };
+
 ### `struct cnet_route` — Linux
 | Field | Type | Meaning |
 |---|---|---|
 | `iface[32][IFNAMSIZ]` | `char` | interface names |
+| `iface_flags[CNET_IFMAX]` | `uint16_t` | types of the ifaces |
 | `active[IFNAMSIZ]` | `char` | selected interface |
 | `count` | `int` | number of interfaces |
 | `mac[6]` | `uint8_t` | selected interface MAC |
 | `ip` | union | `i8p[4]` / `i32p` local IPv4 |
 
 ### `struct cnet_route` — Windows
-Adds `local[16][16]`, `local_count`, `smac[6]`, `dmac[6]`; `ip` is the gateway
+Adds `local[16][16]`, `local_count`, `smac[6]`, `dmac[6]`; `ip` is the gateway,
+bpf_u_int32 iface_flags[CNET_IFMAX], int dlt[CNET_IFMAX] is the types of ifaces;
 address. There is no `CNET_PLATFORM_ESP32` definition of `cnet_route`.
 
 ---

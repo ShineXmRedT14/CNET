@@ -273,18 +273,8 @@ Returns the descriptor, or `-1` on failure (messages are printed to `stderr`).
 `pcap_open_live(route->active, 65535, 1, 1, errbuf)` with reduced copy
 latency. Returns `NULL` on failure.
 
-### `cnet_errno_t CNET_CONFIGURE(struct cnet_route *route)` — Linux only
-Enumerate interfaces (`getifaddrs`), choose the first non-loopback,
-non-tunnel, up interface, then read its IPv4 address (`SIOCGIFADDR`) and MAC
-(`SIOCGIFHWADDR`) into `route`. Returns `CNET_SCFL` or one of
-`CNET_ERR_IFADDRS`, `CNET_ERR_NIFACE`, `CNET_ERR_IOCTL`, `CNET_ERR_SOCKET`.
-
-### `cnet_errno_t CNET_CONFIGURE(struct cnet_route *route, pcap_t *socket)` — Windows only
-Resolve the default gateway (`GetBestRoute`), enumerate Npcap devices, collect
-IPv4 addresses and interface names, read the adapter MAC through
-`pcap_oid_get_request(OID_802_3_CURRENT_ADDRESS)`, and look up the gateway MAC
-in the ARP table (`GetIpNetTable`). Fills `route->iface`, `route->local`,
-`route->ip`, `route->smac`, `route->dmac`.
+### `cnet_errno_t CNET_CONFIGURE(struct cnet_route *route, uint16_t layer)`
+Discovers available network interfaces and their types, selects an active interface for the specified OSI layer, and retrieves the device's IP and MAC addresses (plus the gateway on Windows), returning CNET_SCFL or CNET_ERR_NIFACE.
 
 ### `struct cnet_ring CNET_RING_INIT(int layer, struct cnet_route *route)` — Linux only
 Create an `AF_PACKET` TX ring (`PACKET_TX_RING`) on `route->active` and map

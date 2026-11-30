@@ -111,7 +111,7 @@ cnet_errno_t CNET_PACKET_ETHER_FAST_SET(union cnet_packet_fast_config *pfc, stru
     static inline struct sockaddr_in CNET_SOCK_ADDR_IN(struct cnet_ip *cip);
 	void CNET_BUFFER_CLONE(struct cnet_buffer *cbuff, int cl1, int cl2);
     struct sockaddr_ll CNET_SOCK_ADDR_LL(struct cnet_route *route, int sock);
-	cnet_errno_t CNET_CONFIGURE(struct cnet_route *route);
+	cnet_errno_t CNET_CONFIGURE(struct cnet_route *route, uint16_t layer);
 	static inline void CNET_SIZE_SET(struct cnet_buffer *cbuf, int index, int offset);
 	void CNET_BUFFER_INIT_ALL(struct cnet_buffer *cbuf, int ind, void *addr, int layer);
     void CNET_BUFFER_INIT_SET(struct cnet_buffer *cbuf, int ind, void *addr, int layer);
@@ -178,7 +178,7 @@ static inline void CNET_BURST(struct cnet_buffer *cbuf, int sockfd, int hlen)
 	static inline void CNET_SIZE_SET(struct cnet_buffer *cbuf, int index, int offset);
 	void CNET_BUFFER_INIT(struct cnet_buffer *cbuf);
     void CNET_BUFFER_PACKETS(struct cnet_buffer *cbuf, int ind);
-	cnet_errno_t CNET_CONFIGURE(struct cnet_route *route, pcap_t *socket);
+	cnet_errno_t CNET_CONFIGURE(struct cnet_route *route, uint16_t layer);
 	pcap_t* CNET_SOCK(struct cnet_route *route);
 	static inline void CNET_BURST(struct cnet_buffer *cbuf, pcap_t* socket);
 	static inline uint8_t* CNET_PACKET_UPTR(struct cnet_buffer *cbuf, int index);

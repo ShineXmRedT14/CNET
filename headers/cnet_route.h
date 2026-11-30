@@ -6,12 +6,16 @@
 #define CNET_IFMAX 32
 #define CNET_LOCMAX 16
 
+#define CNET_ACTIVE -13532
+
 #include <cnet_platform.h>
 
 #if defined(CNET_PLATFORM_LINUX)
     struct cnet_route
     {
 	    char iface[CNET_IFMAX][IFNAMSIZ];
+		uint16_t iface_flags[CNET_IFMAX];
+
 	    char active[IFNAMSIZ];
 	    int count;
 
@@ -28,6 +32,9 @@
     struct cnet_route
     {
 	    char iface[CNET_IFMAX][IFNAMSIZ];
+		bpf_u_int32 iface_flags[CNET_IFMAX];
+		int dlt[CNET_IFMAX];
+
 	    char active[IFNAMSIZ];
 	    int count;
 

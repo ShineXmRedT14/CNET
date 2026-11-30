@@ -190,8 +190,13 @@ definition of CNET_PLATFORM_LINUX in the <cnet_platform.h> file
 	    cbuff->size[cl1] = cbuff->size[cl2];
     }
 
-	cnet_errno_t CNET_CONFIGURE(struct cnet_route *route)
+	cnet_errno_t CNET_CONFIGURE(struct cnet_route *route, uint16_t layer)
 	{
+		if (layer != CNET_LAYER_ETHER && layer != CNET_LAYER_IP) {
+			fprintf(stderr, "CNET_CONFIGURE function-error: uint16_t layer - incorrect argument\n");
+			return CNET_ERR_NIFACE;
+		}
+
 		struct ifaddrs *ifaddr;
 		struct ifaddrs *ifa;
 
@@ -202,25 +207,43 @@ definition of CNET_PLATFORM_LINUX in the <cnet_platform.h> file
 		}
 
 		size_t ifac = 0;
+
+		int found = CNET_ACTIVE;
+
 		for (ifa = ifaddr; ifa != NULL; ifa = ifa->ifa_next)
 		{
 			if (route->count >= CNET_IFMAX) break;
 
-			strncpy(route->iface[route->count], ifa->ifa_name, IFNAMSIZ-1);
-			route->iface[route->count][IFNAMSIZ-1] = '\0';
+			snprintf(route->iface[route->count], IFNAMSIZ, "%s", ifa->ifa_name);
+			if (ifa->ifa_addr == NULL) route->iface_flags[route->count] = 0x0000;
+			else route->iface_flags[route->count] = ifa->ifa_addr->sa_family;
 
 			if (
 				strcmp(route->iface[ifac], "lo") != 0 && strcmp(route->iface[ifac], "lo0") != 0 &&
 				strncmp(route->iface[ifac], "tun", 3) != 0 && strncmp(route->iface[ifac], "ppp", 3) != 0
 			) {
 				unsigned int ifindex = if_nametoindex(route->iface[ifac]);
-		    	if (ifindex > 0) strncpy(route->active, route->iface[ifac], IFNAMSIZ-1);
+				if (ifindex > 0) {
+					if (layer == CNET_LAYER_ETHER && route->iface_flags[route->count] == AF_PACKET) {
+						snprintf(route->active, IFNAMSIZ, "%s", route->iface[ifac]);
+						found = ~(found);
+					}
+
+					else if (layer == CNET_LAYER_IP && (route->iface_flags[route->count] == AF_INET || route->iface_flags[route->count] == AF_INET6)) {
+						snprintf(route->active, IFNAMSIZ, "%s", route->iface[ifac]);
+						found = ~(found);
+					}
+				}
 			}
 
 			route->count++;
 			ifac++;
 		}
 
+		if (found == CNET_ACTIVE) {
+			fprintf(stderr, "Can not to find available active interface for this layer.");
+			return CNET_ERR_NIFACE;
+		}
 		freeifaddrs(ifaddr);
 
 		int usock = socket(AF_INET, SOCK_DGRAM, 0);
@@ -406,28 +429,53 @@ definition of CNET_PLATFORM_LINUX in the <cnet_platform.h> file
 	    cbuff->size[cl1] = cbuff->size[cl2];
     }
 
-	cnet_errno_t CNET_CONFIGURE(struct cnet_route *route, pcap_t *socket)
+	cnet_errno_t CNET_CONFIGURE(struct cnet_route *route, uint16_t layer)
 	{
+		if (layer != CNET_LAYER_ETHER && layer != CNET_LAYER_IP) {
+			fprintf(stderr, "CNET_CONFIGURE function-error: uint16_t layer - incorrect argument\n");
+			return CNET_ERR_NIFACE;
+		}
+
 		MIB_IPFORWARDROW ifgate;
 		pcap_if_t *localdevs, *d;
 		char errbuf[PCAP_ERRBUF_SIZE];
 
 		if (GetBestRoute(0, 0, &ifgate) != NO_ERROR)
 		{
-			return CNET_N_FND;
+			return CNET_ERR_NIFACE;
 		}
 
 		DWORD current = ifgate.dwForwardIfIndex;
 
 		if (pcap_findalldevs(&localdevs, errbuf) == -1) {
-			return CNET_N_FND;
+			return CNET_ERR_NIFACE;
 		}
+
+		struct cnet_route local_route;
+		CNET_MEMSET(&local_route, sizeof(local_route));
+
+		int found = CNET_ACTIVE;
 
 		for (d = localdevs; d != NULL; d = d->next) {
 			for (pcap_addr_t *a = d->addresses; a != NULL; a = a->next) {
-				if (route->count >= CNET_IFMAX) break;
+				if (route->count + 1 >= CNET_IFMAX) break;
 
-				strncpy(route->iface[route->count], d->name, IFNAMSIZ-1);
+				snprintf(route->iface[route->count], IFNAMSIZ, "%s", d->name);
+				if (d->flags) route->iface_flags[route->count] = d->flags;
+
+				pcap_t *local_sock = CNET_SOCK(&local_route);
+
+				int dlt = pcap_datalink(local_sock);
+				route->dlt = dlt;
+
+				if (layer == CNET_LAYER_ETHER) if (dlt == DLT_EN10MB) {
+					snprintf(route->active, IFNAMSIZ, "%s", d->name);
+					found = ~(found);
+				}
+				else if (layer == CNET_LAYER_IP) if (dlt == DLT_RAW) {
+					snprintf(route->active, IFNAMSIZ, "%s", d->name);
+					found = ~(found);
+				}
 
 				if (a->addr && a->addr->sa_family == AF_INET)
 				{
@@ -435,8 +483,8 @@ definition of CNET_PLATFORM_LINUX in the <cnet_platform.h> file
 					char *fip = inet_ntoa(addrhdr->sin_addr);
 
 					if (addrhdr->sin_addr.s_addr != inet_addr("127.0.0.1")) {
-						if (route->count >= CNET_IFMAX) {break;}
-						strncpy(route->iface[route->count], d->name, IFNAMSIZ-1);
+						if (route->count >= CNET_IFMAX) break;
+						snprintf(route->iface[route->count], IFNAMSIZ, "%s", d->name);
 					}
 
 					if (strcmp(fip, "127.0.0.1") != 0)
@@ -459,24 +507,27 @@ definition of CNET_PLATFORM_LINUX in the <cnet_platform.h> file
 			}
 		}
 
-		pcap_freealldevs(localdevs);
-		if (route->local[0] == '\0' || route->iface[0][0] == '\0')
-		{
-			return CNET_N_FND;
+		if (found == CNET_ACTIVE) {
+			fprintf(stderr, "Can not to find available active interface for this layer.");
+			return CNET_ERR_NIFACE;
 		}
+
+		pcap_freealldevs(localdevs);
 
 		ULONG oid = OID_802_3_CURRENT_ADDRESS;
 		size_t len = 6;
 
+		pcap_t *socket = CNET_SOCK(route);
+
 		if (pcap_oid_get_request(socket, oid, route->smac, &len) != 0)
 		{
-			return CNET_N_FND;
+			return CNET_ERR_NIFACE;
 		}
 
 		MIB_IPFORWARDROW gater;
 		DWORD gateway = GetBestRoute(0, 0, &gater);
 		if (gateway != NO_ERROR) {
-			return CNET_N_FND;
+			return CNET_ERR_NIFACE;
 		}
 		route->ip.i32p = gater.dwForwardNextHop;
 
@@ -487,7 +538,7 @@ definition of CNET_PLATFORM_LINUX in the <cnet_platform.h> file
 
 		arp = (PMIB_IPNETTABLE)malloc(bufflen);
 		if (arp == NULL) {
-			return CNET_N_FND;
+			return CNET_ERR_NIFACE;
 		}
 
 		if (GetIpNetTable(arp, &bufflen, FALSE) == NO_ERROR)
@@ -508,10 +559,10 @@ definition of CNET_PLATFORM_LINUX in the <cnet_platform.h> file
 
 		if (route->dmac[0] == 0x00 && route->dmac[1] == 0x00 && route->dmac[2] == 0x00 && route->dmac[3] == 0x00 && route->dmac[4] == 0x00 && route->dmac[5] == 0x00)
 		{
-			return CNET_N_FND;
+			return CNET_ERR_NIFACE;
 		}
 
-		return CNET_FND;
+		return CNET_SCFL;
 	}
 
 	void CNET_BUFFER_PACKETS(struct cnet_buffer *cbuf, int ind)

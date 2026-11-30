@@ -16,7 +16,7 @@ int main(void)
 {
     struct cnet_route route;
     CNET_MEMSET(&route, sizeof(route));
-    if (CNET_CONFIGURE(&route) != CNET_SCFL)
+    if (CNET_CONFIGURE(&route, CNET_LAYER_ETHER) != CNET_SCFL)
         return 1;
 
     int fd = CNET_SOCK(&route, CNET_LAYER_ETHER, 0);
@@ -95,7 +95,7 @@ int main(void)
 {
     struct cnet_route route;
     CNET_MEMSET(&route, sizeof(route));
-    CNET_CONFIGURE(&route);
+    CNET_CONFIGURE(&route, CNET_LAYER_ETHER);
 
     int fd = CNET_SOCK(&route, CNET_LAYER_IP, CNET_IP_UDP);
     if (fd < 0) return 1;
@@ -158,7 +158,7 @@ int main(void)
 {
     struct cnet_route route;
     CNET_MEMSET(&route, sizeof(route));
-    if (CNET_CONFIGURE(&route) != CNET_SCFL)
+    if (CNET_CONFIGURE(&route, CNET_LAYER_ETHER) != CNET_SCFL)
         return 1;
 
     int fd = CNET_SOCK(&route, CNET_LAYER_ETHER, 0);
@@ -272,14 +272,7 @@ int main(void)
     struct cnet_route route;
     CNET_MEMSET(&route, sizeof(route));
 
-    /* Pick an Npcap device and select it */
-    strncpy(route.active, "\\Device\\NPF_{YOUR-GUID}", IFNAMSIZ - 1);
-
-    pcap_t *adapter = CNET_SOCK(&route);
-    if (adapter == NULL) return 1;
-
-    if (CNET_CONFIGURE(&route, adapter) != CNET_SCFL) {
-        pcap_close(adapter);
+    if (CNET_CONFIGURE(&route, CNET_LAYER_ETHER) != CNET_SCFL) {
         return 1;
     }
 

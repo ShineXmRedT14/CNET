@@ -121,7 +121,7 @@ int main(void)
     /* 1. Find the active interface: fills route.active, route.ip, route.mac */
     struct cnet_route route;
     CNET_MEMSET(&route, sizeof(route));
-    if (CNET_CONFIGURE(&route) != CNET_SCFL)
+    if (CNET_CONFIGURE(&route, CNET_LAYER_IP) != CNET_SCFL)
         return 1;
 
     /* 2. Open a raw IPv4 socket for TCP */

@@ -54,7 +54,6 @@
 
 typedef enum
 {
-    CNET_FND = 1,
 	CNET_SCFL = 0,
 	CNET_ERR_IFADDRS = -1,
 	CNET_ERR_SOCKET = -2,
@@ -69,7 +68,6 @@ typedef enum
 	CNET_ERR_BIND = -11,
 	CNET_ERR_SETSOCKOPT_QDISC = -12,
 	CNET_ERR_SETSOCKOPT_LOSS = -13,
-    CNET_N_FND = -14
 } cnet_errno_t;
 
 struct cnet_dipv6
