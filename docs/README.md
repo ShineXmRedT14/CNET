@@ -11,6 +11,7 @@ This documentation describes the repository as it is now:
 CNET/
 ├── headers/            public headers (all protocols + platform API)
 │   └── cnet_frame/     802.11 frame definitions (22 headers)
+|   └── cnet_private/   private .h files
 ├── src/
 │   ├── cnet.c          portable core + Linux/Windows backends
 │   └── cnet.cpp        ESP32 backend (lwIP / esp_wifi)

@@ -1,6 +1,6 @@
 # VERSION
 ---
-Current Version: CNET-1.92.01-Beta
+Current Version: CNET-1.93.01-Beta
 ---
 # Versions
 ---
@@ -27,3 +27,13 @@ CNET-1.91.21-Beta: Fixed much bugs;
 CNET-1.91.51-Beta: Fixed much bugs && fixed some docs;
 
 CNET-1.92.01-Beta: Rewrited CNET_CONFIGURE function (linux, windows versions)
+
+CNET-1.93.01-Beta: adds cnet_private directory and cnet_private/_private.h file 
+rewrited CNET_RING_BURST function (linux version)
+fixed some bugs
+
+changed function: cnet_xorrand into _cnet_xorrand
+adds 2 functions in _private.h:
+  _cnet_get_mono_fs()
+  _cnet_asm_yield() // yield function
+  _cnet_asm_mb() // memory block function

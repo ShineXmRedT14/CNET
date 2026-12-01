@@ -336,10 +336,6 @@ Bluetooth controller memory, call `CNET_ESP32_IWIP_INIT()`, set max TX power,
 240 MHz CPU, no power save, 11b/g/n, delete the task watchdog, silence logs,
 HT20 bandwidth, promiscuous mode, and the given channel.
 
-### `void cnet_xorrand(uint32_t state, uint32_t *out)`
-Seed helper for the xorshift generator behind `CNET_RAND`. `state == 0` is
-replaced by 1.
-
 ---
 
 ## 9. Error codes
