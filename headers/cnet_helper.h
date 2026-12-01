@@ -68,6 +68,7 @@ typedef enum
 	CNET_ERR_BIND = -11,
 	CNET_ERR_SETSOCKOPT_QDISC = -12,
 	CNET_ERR_SETSOCKOPT_LOSS = -13,
+    CNET_INVALID_ARGUMENT = -14
 } cnet_errno_t;
 
 struct cnet_dipv6

@@ -46,6 +46,9 @@ struct cnet_ip_bytes
 	} bytes;
 };
 
+#define CNET_IP_MACROS_BYTES8 bytes.b8its
+#define CNET_IP_MACROS_BYTES32 bytes.b32its
+
 struct cnet_ip_timestamp
 {
     uint8_t type;
@@ -98,7 +101,5 @@ struct cnet_ip
 #define CNET_IP_MACROS_SRC32 src.s32rc
 #define CNET_IP_MACROS_DST8 dst.d8st
 #define CNET_IP_MACROS_DST32 dst.d32st
-#define CNET_IP_MACROS_BYTES8 bytes.b8its
-#define CNET_IP_MACROS_BYTES32 bytes.b32its
 
 #endif

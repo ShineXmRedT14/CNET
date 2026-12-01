@@ -11,6 +11,11 @@ definition of CNET_PLATFORM_LINUX in the <cnet_platform.h> file
 #if defined(CNET_PLATFORM_LINUX)
     cnet_errno_t CNET_GET_TCP_INFO(int socket, struct cnet_tcp_info *info)
     {
+		if (info == NULL) {
+			fprintf(stderr, "CNET_GET_TCP_INFO - Error, struct cnet_tcp_info *info argument is NULL.\n")
+			return CNET_INVALID_ARGUMENT;
+		}
+
 	    struct tcp_info linfo;
 	    socklen_t len = sizeof(linfo);
 
@@ -83,7 +88,7 @@ definition of CNET_PLATFORM_LINUX in the <cnet_platform.h> file
 	    int socket_type = SOCK_RAW;
 	    if (layer == CNET_LAYER_IP) socket_type = SOCK_DGRAM;
 
-	    ring.sockfd = socket(AF_PACKET, socket_type, CNET_BIG16(0x0800));
+	    ring.sockfd = socket(AF_PACKET, socket_type, 0x0000);
 	    if (ring.sockfd < 0) {
 	    	ring.code = CNET_ERR_SOCKET;
 		    return ring;
@@ -306,6 +311,11 @@ definition of CNET_PLATFORM_LINUX in the <cnet_platform.h> file
 
 	void CNET_BUFFER_INIT_SET(struct cnet_buffer *cbuf, int ind, void *addr, int layer)
 	{
+		if (ind >= 64) {
+			fprintf(stderr, "CNET_BUFFER_INIT_SET - Error, CNET_OVERFLOW, int ind argument greater than APY (64).\n");
+			return;
+		}
+
 		cbuf->iov[ind].iov_base = cbuf->buff[ind];
 		cbuf->iov[ind].iov_len = cbuf->size[ind];
 		cbuf->msg[ind].msg_hdr.msg_iov = &cbuf->iov[ind];
@@ -325,6 +335,11 @@ definition of CNET_PLATFORM_LINUX in the <cnet_platform.h> file
 
 	void CNET_BUFFER_INIT_ALL(struct cnet_buffer *cbuf, int ind, void *addr, int layer)
 	{
+		if (ind >= 64) {
+			fprintf(stderr, "CNET_BUFFER_INIT_ALL - Error, CNET_OVERFLOW, int ind argument greater than APY (64).\n");
+			return;
+		}
+
 		for (int i = 0; i < ind; i++) {
 			cbuf->iov[i].iov_base = cbuf->buff[i];
 			cbuf->iov[i].iov_len = cbuf->size[i];
@@ -404,6 +419,7 @@ definition of CNET_PLATFORM_LINUX in the <cnet_platform.h> file
 
 			if (setsockopt(sockfd, IPPROTO_IP, IP_HDRINCL, &opt, sizeof(opt)) < 0) {
 				fprintf(stderr, "SOCK-ERR-SETOPT: %s (errno=%d)\n", strerror(errno), errno);
+				close(sockfd);
 				return -1;
 			}
 
@@ -571,7 +587,7 @@ definition of CNET_PLATFORM_LINUX in the <cnet_platform.h> file
 		pkthdr.ts.tv_sec = 0;
 		pkthdr.ts.tv_usec = 0;
 
-		if (cbuf->pos >= 64 || cbuf->pos >= ind) return;
+		if (cbuf->pos >= APY || cbuf->pos >= ind) return;
 
 		for (int i = cbuf->pos; i < ind; i++) {
 			pkthdr.len = (uint32_t)cbuf->size[i];
@@ -630,10 +646,15 @@ cnet_errno_t CNET_PACKET_TCP_FAST_SET(union cnet_packet_fast_config *pfc, struct
 {
 	if (
 		pfc->tcp.src > 0xFFFF ||
+		pfc->tcp.src < 0x0000 ||
 		pfc->tcp.dst > 0xFFFF ||
+		pfc->tcp.dst < 0x0000 ||
 		pfc->tcp.doff > 0x0F ||
+		pfc->tcp.doff < 0x00 ||
 		pfc->tcp.win > 0xFFFF ||
-		pfc->tcp.uptr > 0xFFFF
+		pfc->tcp.win < 0x0000 ||
+		pfc->tcp.uptr > 0xFFFF ||
+		pfc->tcp.uptr < 0x0000
 	) return CNET_OVERFLOW;
 
 	tcp->src = CNET_BIG16((uint16_t)pfc->tcp.src);
@@ -657,7 +678,9 @@ cnet_errno_t CNET_PACKET_UDP_FAST_SET(union cnet_packet_fast_config *pfc, struct
 {
 	if (
 		pfc->udp.src > 0xFFFF ||
-		pfc->udp.dst > 0xFFFF
+		pfc->udp.src < 0x0000 ||
+		pfc->udp.dst > 0xFFFF ||
+		pfc->udp.dst < 0x0000
 	) return CNET_OVERFLOW;
 
 	udp->src = CNET_BIG16((uint16_t)pfc->udp.src);
@@ -676,10 +699,15 @@ cnet_errno_t CNET_PACKET_IP_FAST_SET(union cnet_packet_fast_config *pfc, struct 
 
 	if (
 		pfc->ip.type > 0xFF ||
+		pfc->ip.type < 0x00 ||
 		pfc->ip.id > 0xFFFF ||
+		pfc->ip.id < 0x0000 ||
 		pfc->ip.frag > 0xFFFF ||
+		pfc->ip.frag < 0x0000 ||
 		pfc->ip.ttl > 0xFF ||
-		pfc->ip.proto > 0xFF
+		pfc->ip.ttl < 0x00 ||
+		pfc->ip.proto > 0xFF ||
+		pfc->ip.proto < 0x00
 	) return CNET_OVERFLOW;
 
 	CNET_MEMSET(ip, sizeof(*ip));
@@ -726,7 +754,7 @@ cnet_errno_t CNET_PACKET_IP_FAST_SET(union cnet_packet_fast_config *pfc, struct 
 
 cnet_errno_t CNET_PACKET_ETHER_FAST_SET(union cnet_packet_fast_config *pfc, struct cnet_ether *ether)
 {
-	if (pfc->eth.next > 0xFFFF) return CNET_OVERFLOW;
+	if (pfc->eth.next > 0xFFFF || pfc->eth.next < 0x0000) return CNET_OVERFLOW;
 
 	CNET_MEMSET(ether, sizeof(struct cnet_ether));
 	struct cnet_ether_bytes bsrc, bdst;
@@ -818,6 +846,11 @@ uint32_t CNET_GET_IP_TIMESTAMP(void)
 
 int CNET_RAND(int min, int max)
 {
+	if (max < min) {
+		fprintf(stderr, "min argument greater than max.\n");
+		return -1;
+	}
+
 	static _Thread_local uint32_t xorstate = 0;
 
 	if (xorstate == 0) {
