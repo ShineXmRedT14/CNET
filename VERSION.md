@@ -1,6 +1,6 @@
 # VERSION
 ---
-Current Version: CNET-1.93.01-Beta
+Current Version: CNET-1.93.21-Beta
 ---
 # Versions
 ---
@@ -37,3 +37,5 @@ adds 2 functions in _private.h:
   _cnet_get_mono_fs()
   _cnet_asm_yield() // yield function
   _cnet_asm_mb() // memory block function
+
+CNET-1.93.21-Beta: fixed some bugs and rewrited cnet_endian.h file
