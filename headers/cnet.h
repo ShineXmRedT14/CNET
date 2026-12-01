@@ -56,6 +56,7 @@ extern "C" {
 #include <errno.h>
 #include <sys/time.h>
 
+#include <cnet_private/_private.h>
 #include <cnet_ip.h>
 #include <cnet_tcp.h>
 #include <cnet_udp.h>
@@ -86,7 +87,6 @@ static inline uint16_t CNET_BIG16(uint16_t bdata);
 static inline uint16_t CNET_LITTLE16(uint16_t bdata);
 static inline uint32_t CNET_BIG32(uint32_t bdata);
 static inline uint32_t CNET_LITTLE32(uint32_t bdata);
-static inline void cnet_xorrand(uint32_t state, uint32_t *xorstate);
 static inline void *CNET_CREATE_LAYER(uint8_t *pkt, int *offset, int size);
 
 uint32_t CNET_GET_IP_TIMESTAMP(void);
@@ -124,23 +124,39 @@ cnet_errno_t CNET_PACKET_ETHER_FAST_SET(union cnet_packet_fast_config *pfc, stru
 
 	static inline void CNET_RING_BURST(struct cnet_ring *ring, struct cnet_buffer *buff, int len)
     {
+		if (ring->code != CNET_SCFL) {
+			fprintf(stderr, "CNET_RING_BURST - route/code != CNET_SCFL -> exit.\n");
+			return;
+		}
+
 	    for (int i = 0; i < len; i++)
 	    {
 		    volatile struct tpacket_hdr *hdr = (struct tpacket_hdr *)(ring->ring_ptr + (ring->position * ring->frame_size));
 
-		    while (hdr->tp_status != TP_STATUS_AVAILABLE) {
-    #ifdef __x86_64__
-                __builtin_ia32_pause();
-    #endif
+			if (__builtin_expect(hdr->tp_status != TP_STATUS_AVAILABLE, 0))
+			{
+				double mono_s = _cnet_get_mono_fs();
+		        while (hdr->tp_status != TP_STATUS_AVAILABLE) {
+					if (_cnet_get_mono_fs() - mono_s > 10.0) {
+						fprintf(stderr, "CNET_RING_BURST - timeout -> exit.\n");
+						return;
+					}
+
+					_cnet_asm_yield();
+				}
             }
 
 		    uint8_t *data = (uint8_t *)hdr + TPACKET_ALIGN(sizeof(struct tpacket_hdr));
-			if (buff->size[i] > ring->frame_size - TPACKET_ALIGN(sizeof(struct tpacket_hdr))) {
+			if (__builtin_expect(buff->size[i] > ring->frame_size - TPACKET_ALIGN(sizeof(struct tpacket_hdr)), 0))
+			{
 				fprintf(stderr, "Error: packet size (%zu) exceeds ring frame capacity (%zu), packet number in the buffer: %d\n", (size_t)buff->size[i], (size_t)(ring->frame_size - TPACKET_ALIGN(sizeof(struct tpacket_hdr))), i);
+				continue;
 			}
 
 		    memcpy(data, buff->buff[i], buff->size[i]);
 		    hdr->tp_len = buff->size[i];
+
+			_cnet_asm_mb();
 		    hdr->tp_status = TP_STATUS_SEND_REQUEST;
 		    ring->position = (ring->position + 1) % ring->frame_count;
 	    }
@@ -234,7 +250,7 @@ static inline void *CNET_CREATE_LAYER(uint8_t *pkt, int *offset, int size)
 	size_t pkt_size = sizeof(structure); \
     \
     ((_tmp_pkt == NULL || _tmp_offset == NULL) ? \
-        (printf("CNET COMPILING/RUNTIME Error CNET_EXTRA_LAYER() macros\n"), (structure *)NULL) : \
+        (fprintf(stderr, "CNET COMPILING/RUNTIME Error CNET_EXTRA_LAYER() macros\n"), (structure *)NULL) : \
         ((structure *)CNET_CREATE_LAYER(pkt, offset, pkt_size))); \
 })
 
@@ -255,12 +271,6 @@ static inline int IP_IHL_CODE(int data) {
 
 static inline int IP_IHL_DECODE(int data) {
 	return data/4;
-}
-
-static inline void cnet_xorrand(uint32_t state, uint32_t *xorstate)
-{
-	if (state==0) {state=1;}
-	*xorstate = state;
 }
 
 static inline void CNET_IPV6_VTC(void *ipv6, struct cnet_dipv6 *dipv6)

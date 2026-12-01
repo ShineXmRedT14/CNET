@@ -78,7 +78,7 @@ definition of CNET_PLATFORM_LINUX in the <cnet_platform.h> file
     {
 	    struct cnet_ring ring;
 	    CNET_MEMSET(&ring, sizeof(ring));
-	    ring.code = 0;
+	    ring.code = CNET_SCFL;
 
 	    int socket_type = SOCK_RAW;
 	    if (layer == CNET_LAYER_IP) socket_type = SOCK_DGRAM;
@@ -662,7 +662,7 @@ cnet_errno_t CNET_PACKET_UDP_FAST_SET(union cnet_packet_fast_config *pfc, struct
 
 	udp->src = CNET_BIG16((uint16_t)pfc->udp.src);
 	udp->dst = CNET_BIG16((uint16_t)pfc->udp.dst);
-	udp->len = CNET_BIG16(sizeof(*udp));
+	udp->len = CNET_BIG16((uint16_t)pfc->udp.len);
 
 	udp->sum = 0;
 	udp->sum = CNET_L4_CSUM(type, ip, udp, sizeof(*udp));
@@ -823,7 +823,7 @@ int CNET_RAND(int min, int max)
 	if (xorstate == 0) {
 		struct timespec ts;
 	    clock_gettime(CLOCK_MONOTONIC, &ts);
-		cnet_xorrand((uint32_t)(ts.tv_sec ^ ts.tv_nsec), &xorstate);
+		_cnet_xorrand((uint32_t)(ts.tv_sec ^ ts.tv_nsec), &xorstate);
 	}
 
 	uint32_t x = xorstate;
@@ -905,7 +905,12 @@ uint16_t CNET_L3_CSUM(void *ndata, size_t nlen)
 void CNET_EXPAND(struct cnet_expand_info *info)
 {
 	if (info->buffer == NULL || info->main == NULL || info->main_count == 0 || info->buffer_size == 0) {
-		printf("CNET_EXPAND - ERROR, pointer is NULL or size equal to 0x00\n");
+		fprintf(stderr, "CNET_EXPAND - ERROR, pointer is NULL or size equal to 0x00\n");
+		return;
+	}
+
+	if (info->count >= 64) {
+		fprintf(stderr, "CNET_EXPAND -  ERROR, info->count: %zu >= 64\n", info->count);
 		return;
 	}
 
