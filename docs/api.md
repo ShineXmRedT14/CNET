@@ -85,6 +85,10 @@ Pack `version`, `tc` and `flow` into the leading 32-bit IPv6 word
 Pack the Router / Solicited / Override bits into
 `struct cnet_icmpv6_na.rso`.
 
+### `static inline size_t CNET_UDP_FORMAT_PAYLOAD(struct cnet_udp_payload *udp_payload, char *raw, int *offset)`
+Casting char *payload, like "Hello" into bytes and copying its in the struct cnet_udp_payload. This automatically adds offset for packet and returning size of all payload with '\0'
+
+
 ### `void CNET_VLAN_VDP(void *vlan, struct cnet_dvlan *d)`
 Pack priority (`p`), drop-eligible (`d`) and VLAN id (`v`) into
 `struct cnet_vlan.vdp`.

@@ -314,6 +314,9 @@ Not every field is filled on every platform; see
 
 ---
 
+### `struct cnet_udp_payload`
+`uint8_t payload[];`
+
 ## SCTP (`cnet_sctp.h`)
 
 ### `struct cnet_sctp`

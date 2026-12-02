@@ -75,7 +75,7 @@ int main() {
     size_t count;
 };*/
     size_t payload_len = CNET_UDP_FORMAT_PAYLOAD(payload, "Hello, CNET", &offset);
-    struct cnet_expand exp;
+    struct cnet_expand_info exp;
     CNET_MEMSET(&exp, sizeof(exp));
 
     size_t buffer_len = sizeof(*udp) + payload_len;

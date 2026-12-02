@@ -3,10 +3,7 @@
 
 #include <stdint.h>
 
-struct cnet_udp_payload
-{
-    uint8_t payload[];
-}__attribute__((packed));
+C
 
 struct cnet_udp
 {
