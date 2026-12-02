@@ -5,7 +5,7 @@
 
 struct cnet_udp_payload
 {
-    uint8_t payload[];
+    uint8_t payload[0];
 }__attribute__((packed));
 
 struct cnet_udp
