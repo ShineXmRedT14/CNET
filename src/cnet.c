@@ -312,7 +312,7 @@ definition of CNET_PLATFORM_LINUX in the <cnet_platform.h> file
 
 	void CNET_BUFFER_INIT_SET(struct cnet_buffer *cbuf, int ind, void *addr, int layer)
 	{
-		if (ind >= 64) {
+		if (ind > APY) {
 			fprintf(stderr, "CNET_BUFFER_INIT_SET - Error, CNET_OVERFLOW, int ind argument greater than APY (64).\n");
 			return;
 		}
@@ -336,7 +336,7 @@ definition of CNET_PLATFORM_LINUX in the <cnet_platform.h> file
 
 	void CNET_BUFFER_INIT_ALL(struct cnet_buffer *cbuf, int ind, void *addr, int layer)
 	{
-		if (ind >= 64) {
+		if (ind > APY) {
 			fprintf(stderr, "CNET_BUFFER_INIT_ALL - Error, CNET_OVERFLOW, int ind argument greater than APY (64).\n");
 			return;
 		}
