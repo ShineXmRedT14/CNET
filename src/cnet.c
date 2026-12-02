@@ -12,7 +12,7 @@ definition of CNET_PLATFORM_LINUX in the <cnet_platform.h> file
     cnet_errno_t CNET_GET_TCP_INFO(int socket, struct cnet_tcp_info *info)
     {
 		if (info == NULL) {
-			fprintf(stderr, "CNET_GET_TCP_INFO - Error, struct cnet_tcp_info *info argument is NULL.\n")
+			fprintf(stderr, "CNET_GET_TCP_INFO - Error, struct cnet_tcp_info *info argument is NULL.\n");
 			return CNET_INVALID_ARGUMENT;
 		}
 
@@ -661,8 +661,7 @@ cnet_errno_t CNET_PACKET_TCP_FAST_SET(union cnet_packet_fast_config *pfc, struct
 	tcp->dst = CNET_BIG16((uint16_t)pfc->tcp.dst);
 	tcp->seq = CNET_BIG32((uint32_t)pfc->tcp.seq);
 	tcp->aseq = CNET_BIG32((uint32_t)pfc->tcp.aseq);
-	tcp->res1 = CNET_TCP_RES1;
-	tcp->res2 = CNET_TCP_RES2;
+	tcp->res = CNET_TCP_RES;
 	tcp->doff = (uint8_t)(pfc->tcp.doff & 0x0F);
 	tcp->flags = (uint8_t)(pfc->tcp.flags & 0x3F);
 	tcp->win = CNET_BIG16((uint16_t)pfc->tcp.win);
