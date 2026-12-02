@@ -17,7 +17,11 @@
     #endif
 /*
 #elif defined(CNET_PLATFORM_ESP32)
-    #define __BYTE_ORDER __BIG_ENDIAN // For BIG_ENDIAN Byte order
+    #ifndef __BYTE_ORDER
+        #define __BYTE_ORDER __BIG_ENDIAN // For BIG_ENDIAN Bye order
+    #endif
+
+    #pragma message("cnet_endian.h: ESP32 Byte order set from little to big.")
 */
 
 #elif defined(CNET_PLATFORM_ESP32) && \
