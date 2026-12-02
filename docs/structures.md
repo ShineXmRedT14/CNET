@@ -55,20 +55,6 @@ Union `fcs` with `fcs32`, `fcs16[2]`, `fcs8[4]`. A 32-bit 802.11 FCS holder.
 
 Aliases: `CNET_FRAME_MACROS_FCS32`, `CNET_FRAME_MACROS_FCS16`,
 `CNET_FRAME_MACROS_FCS8`.
-
-### `union cnet_packet_fast_config`
-
-| Member | Fields |
-|---|---|
-| `tcp` | `int doff; uint16_t flags; int src; int dst; uint32_t seq; uint32_t aseq; int win; int uptr;` |
-| `udp` | `int src; int dst; int len;` |
-| `ip` | `int type; int id; int frag; int ttl; int proto; char src[16]; char dst[16];` |
-| `eth` | `char src[18]; char dst[18]; int next;` |
-
-The integer fields are host order; the `FAST_SET` functions convert. `src` /
-`dst` in `ip` and `eth` are text addresses filled with
-`CNET_HELPER_SET_IP_SRC()` etc.
-
 ---
 
 ## Buffers (`cnet_buffer.h`)

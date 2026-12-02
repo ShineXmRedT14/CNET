@@ -23,9 +23,6 @@
 #define CNET_IP_UDP 0x11
 #define CNET_IP_RAW 0xFF
 
-#define CNET_IP_OPTIONS 0xDA
-#define CNET_IP_NOPTIONS 0xDB
-
 #define CNET_IP_CUSTOM 0xCA
 #define CNET_IP_NCUSTOM 0xCB
 

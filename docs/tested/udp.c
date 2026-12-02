@@ -1,5 +1,7 @@
 #include <cnet.h>
 
+// Currently unworked
+
 #define IPC "127.0.0.1"
 #define MACC "00:00:00:00:00:00"
 #define SPORT 12345

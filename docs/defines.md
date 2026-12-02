@@ -128,8 +128,6 @@ before including any CNET header.
 | `CNET_IP_TCP` | 0x06 |
 | `CNET_IP_UDP` | 0x11 |
 | `CNET_IP_RAW` | 0xFF |
-| `CNET_IP_OPTIONS` | 0xDA |
-| `CNET_IP_NOPTIONS` | 0xDB |
 | `CNET_IP_CUSTOM` | 0xCA |
 | `CNET_IP_NCUSTOM` | 0xCB |
 | `CNET_IP_VERSION` | 0x04 |

@@ -105,7 +105,6 @@ Fill a `struct cnet_ether_bytes` with six random bytes. The first byte is
 forced to be a locally administered, unicast address.
 
 ---
-
 ## 3. Address parsing
 
 ### `void CNET_IP_BYTES(void *out, char ip[])`
@@ -160,38 +159,6 @@ Current time as an NTP 64-bit timestamp: `sec` is seconds since 1900 and
 ---
 
 ## 5. Whole-header fillers
-
-These fill a complete header from a `union cnet_packet_fast_config`, perform
-range checks and endianness conversion, and compute the checksum where
-applicable. They return `CNET_SCFL` on success or `CNET_OVERFLOW` when a
-field does not fit.
-
-### `cnet_errno_t CNET_PACKET_ETHER_FAST_SET(union cnet_packet_fast_config *pfc, struct cnet_ether *eth)`
-
-Reads `pfc->eth.src`, `pfc->eth.dst` (strings) and `pfc->eth.next`.
-
-### `cnet_errno_t CNET_PACKET_IP_FAST_SET(union cnet_packet_fast_config *pfc, struct cnet_ip *ip, uint8_t options)`
-
-Reads `pfc->ip.{type,id,frag,ttl,proto,src,dst}`. `options` is
-`CNET_IP_OPTIONS` or `CNET_IP_NOPTIONS`; it selects a 60-byte or 20-byte IP
-header (`ihl` 15 or 5). Sets `len` to that header length plus the L4 header
-size, based on `proto` (TCP, UDP, ICMP, IGMP). Returns
-`CNET_UNSUPPORT_IP_PROTOCOL` for any other protocol and computes the IP
-checksum. When `CNET_IP_OPTIONS` is used, the caller must place the option
-bytes after `struct cnet_ip` and account for them in `offset`; the checksum
-is still computed over the fixed 20-byte header, so recompute it over the full
-60 bytes afterwards.
-
-### `cnet_errno_t CNET_PACKET_TCP_FAST_SET(union cnet_packet_fast_config *pfc, struct cnet_tcp *tcp, void *ip, uint16_t type)`
-
-Reads `pfc->tcp.{doff,flags,src,dst,seq,aseq,win,uptr}`, sets `res1/res2`
-from the `CNET_TCP_RES*` defaults, and computes the checksum using `ip`
-(`struct cnet_ip *`) and `type` (`CNET_ETH_IP` or `CNET_ETH_IPV6`).
-
-### `cnet_errno_t CNET_PACKET_UDP_FAST_SET(union cnet_packet_fast_config *pfc, struct cnet_udp *udp, void *ip, uint16_t type)`
-
-Reads `pfc->udp.{src,dst}`, sets `len` to `sizeof(struct cnet_udp)` and
-computes the checksum.
 
 ### `void CNET_PACKET_IP_FAST_SET_TIMESTAMP(struct cnet_ip_timestamp *ts, uint8_t custom, const char *ip)`
 
