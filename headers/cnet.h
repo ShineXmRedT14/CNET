@@ -112,11 +112,11 @@ cnet_errno_t CNET_PACKET_ETHER_FAST_SET(union cnet_packet_fast_config *pfc, stru
 	void CNET_BUFFER_CLONE(struct cnet_buffer *cbuff, int cl1, int cl2);
     struct sockaddr_ll CNET_SOCK_ADDR_LL(struct cnet_route *route, int sock);
 	cnet_errno_t CNET_CONFIGURE(struct cnet_route *route, uint16_t layer);
-	static inline void CNET_SIZE_SET(struct cnet_buffer *cbuf, int index, int offset);
+	static inline void CNET_SIZE_SET(struct cnet_buffer *cbuf, int index, size_t offset);
 	void CNET_BUFFER_INIT_ALL(struct cnet_buffer *cbuf, int ind, void *addr, int layer);
     void CNET_BUFFER_INIT_SET(struct cnet_buffer *cbuf, int ind, void *addr, int layer);
 	int CNET_SOCK(struct cnet_route *route, int layer, uint8_t flag);
-	static inline void CNET_BURST(struct cnet_buffer *cbuf, int sockfd, int hlen);
+	static inline void CNET_BURST(struct cnet_buffer *cbuf, int sockfd, uint32_t hlen);
 	cnet_errno_t CNET_GET_TCP_INFO(int socket, struct cnet_tcp_info *info);
 	struct cnet_ring CNET_RING_INIT(int layer, struct cnet_route *route);
 	static inline void CNET_RING_BURST(struct cnet_ring *ring, struct cnet_buffer *buff, int len);
@@ -154,7 +154,7 @@ cnet_errno_t CNET_PACKET_ETHER_FAST_SET(union cnet_packet_fast_config *pfc, stru
 			}
 
 		    memcpy(data, buff->buff[i], buff->size[i]);
-		    hdr->tp_len = buff->size[i];
+		    hdr->tp_len = (uint32_t)buff->size[i];
 
 			_cnet_asm_mb();
 		    hdr->tp_status = TP_STATUS_SEND_REQUEST;
@@ -178,16 +178,16 @@ cnet_errno_t CNET_PACKET_ETHER_FAST_SET(union cnet_packet_fast_config *pfc, stru
 	    return uptr;
     }
 
-	static inline void CNET_SIZE_SET(struct cnet_buffer *cbuf, int index, int offset)
+	static inline void CNET_SIZE_SET(struct cnet_buffer *cbuf, int index, size_t offset)
     {
 	    cbuf->size[index] = offset;
     }
 
-static inline void CNET_BURST(struct cnet_buffer *cbuf, int sockfd, int hlen)
-{
-	int cerr = sendmmsg(sockfd, cbuf->msg, hlen, 0);
-	if (cerr < 0) {fprintf(stderr, "CNET/BURST-ERR: %s (errno=%d)\n", strerror(errno), errno);}
-}
+    static inline void CNET_BURST(struct cnet_buffer *cbuf, int sockfd, uint32_t hlen)
+    {
+	    int cerr = sendmmsg(sockfd, cbuf->msg, hlen, 0);
+	    if (cerr < 0) {fprintf(stderr, "CNET/BURST-ERR: %s (errno=%d)\n", strerror(errno), errno);}
+    }
 
 #elif defined(CNET_PLATFORM_WINDOWS)
     void CNET_BUFFER_CLONE(struct cnet_buffer *cbuff, int cl1, int cl2);

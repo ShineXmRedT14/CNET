@@ -252,7 +252,7 @@ Queue slots `cbuf->pos .. ind-1` into the pcap send queue. At most 64 packets
 per call; `pcap_sendqueue_queue` failures are skipped.
 
 ### `void CNET_BURST(...)`
-- **L:** `CNET_BURST(struct cnet_buffer *cbuf, int sockfd, int hlen)` — one
+- **L:** `CNET_BURST(struct cnet_buffer *cbuf, int sockfd, uint32_t hlen)` — one
   `sendmmsg()` with `hlen` messages. Prints an error on failure.
 - **W:** `CNET_BURST(struct cnet_buffer *cbuf, pcap_t *socket)` — one
   `pcap_sendqueue_transmit()` of the queued packets.

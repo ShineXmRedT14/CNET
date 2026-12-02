@@ -9,7 +9,7 @@ static inline double _cnet_get_mono_fs(void)
     struct timespec ts;
     clock_gettime(CLOCK_MONOTONIC, &ts);
 
-    return (double)(ts.tv_sec + (ts.tv_nsec * 1e-9));
+    return (double)ts.tv_sec + ((double)ts.tv_nsec * 1e-9);
 }
 
 static inline void _cnet_xorrand(uint32_t state, uint32_t *xorstate)

@@ -172,11 +172,11 @@ static inline cnet_errno_t CNET_HELPER_SET_ETH_DST(union cnet_packet_fast_config
 
 static inline cnet_errno_t CNET_HELPER_SET_IP_SRC(union cnet_packet_fast_config *pfc, const char *src)
 {
-    int src_len = strlen(src);
+    size_t src_len = strlen(src);
 
     if (src_len+1 > CNET_MAX_IPLEN) return CNET_OVERFLOW;
 
-    for (int i = 0; i <= src_len; i++) {
+    for (size_t i = 0; i <= src_len; i++) {
         if (i != src_len) {
             pfc->ip.src[i] = src[i];
 
@@ -191,11 +191,11 @@ static inline cnet_errno_t CNET_HELPER_SET_IP_SRC(union cnet_packet_fast_config 
 
 static inline cnet_errno_t CNET_HELPER_SET_IP_DST(union cnet_packet_fast_config *pfc, const char *dst)
 {
-    int dst_len = strlen(dst);
+    size_t dst_len = strlen(dst);
 
     if (dst_len+1 > CNET_MAX_IPLEN) return CNET_OVERFLOW;
 
-    for (int i = 0; i <= dst_len; i++) {
+    for (size_t i = 0; i <= dst_len; i++) {
         if (i != dst_len) {
             pfc->ip.dst[i] = dst[i];
 
@@ -210,11 +210,11 @@ static inline cnet_errno_t CNET_HELPER_SET_IP_DST(union cnet_packet_fast_config 
 
 static inline cnet_errno_t CNET_HELPER_SET_ETH_SRC(union cnet_packet_fast_config *pfc, const char *src)
 {
-    int src_len = strlen(src);
+    size_t src_len = strlen(src);
 
     if (src_len+1 > CNET_MAX_ETHLEN) return CNET_OVERFLOW;
 
-    for (int i = 0; i <= src_len; i++) {
+    for (size_t i = 0; i <= src_len; i++) {
         if (i != src_len) {
             pfc->eth.src[i] = src[i];
 
@@ -229,11 +229,11 @@ static inline cnet_errno_t CNET_HELPER_SET_ETH_SRC(union cnet_packet_fast_config
 
 static inline cnet_errno_t CNET_HELPER_SET_ETH_DST(union cnet_packet_fast_config *pfc, const char *dst)
 {
-    int dst_len = strlen(dst);
+    size_t dst_len = strlen(dst);
 
     if (dst_len+1 > CNET_MAX_ETHLEN) return CNET_OVERFLOW;
 
-    for (int i = 0; i <= dst_len; i++) {
+    for (size_t i = 0; i <= dst_len; i++) {
         if (i != dst_len) {
             pfc->eth.dst[i] = dst[i];
 
