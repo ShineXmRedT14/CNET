@@ -8,7 +8,7 @@
 int main() {
     struct cnet_route route;
     CNET_MEMSET(&route, sizeof(route));
-    if (CNET_CONFIGURE(&route) != CNET_SCFL) {
+    if (CNET_CONFIGURE(&route, CNET_LAYER_ETHER) != CNET_SCFL) {
         return 1;
     }
 

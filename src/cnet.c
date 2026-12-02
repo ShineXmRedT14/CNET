@@ -231,12 +231,12 @@ definition of CNET_PLATFORM_LINUX in the <cnet_platform.h> file
 				if (ifindex > 0) {
 					if (layer == CNET_LAYER_ETHER && route->iface_flags[route->count] == AF_PACKET) {
 						snprintf(route->active, IFNAMSIZ, "%s", route->iface[ifac]);
-						found = ~(found);
+						found -= 1;
 					}
 
 					else if (layer == CNET_LAYER_IP && (route->iface_flags[route->count] == AF_INET || route->iface_flags[route->count] == AF_INET6)) {
 						snprintf(route->active, IFNAMSIZ, "%s", route->iface[ifac]);
-						found = ~(found);
+						found -= 1;
 					}
 				}
 			}
@@ -245,11 +245,12 @@ definition of CNET_PLATFORM_LINUX in the <cnet_platform.h> file
 			ifac++;
 		}
 
+		freeifaddrs(ifaddr);
+
 		if (found == CNET_ACTIVE) {
 			fprintf(stderr, "Can not to find available active interface for this layer.");
 			return CNET_ERR_NIFACE;
 		}
-		freeifaddrs(ifaddr);
 
 		int usock = socket(AF_INET, SOCK_DGRAM, 0);
 
@@ -486,11 +487,11 @@ definition of CNET_PLATFORM_LINUX in the <cnet_platform.h> file
 
 				if (layer == CNET_LAYER_ETHER) if (dlt == DLT_EN10MB) {
 					snprintf(route->active, IFNAMSIZ, "%s", d->name);
-					found = ~(found);
+					found -= 1;
 				}
 				else if (layer == CNET_LAYER_IP) if (dlt == DLT_RAW) {
 					snprintf(route->active, IFNAMSIZ, "%s", d->name);
-					found = ~(found);
+					found -= 1;
 				}
 
 				if (a->addr && a->addr->sa_family == AF_INET)
@@ -523,12 +524,12 @@ definition of CNET_PLATFORM_LINUX in the <cnet_platform.h> file
 			}
 		}
 
+		pcap_freealldevs(localdevs);
+
 		if (found == CNET_ACTIVE) {
 			fprintf(stderr, "Can not to find available active interface for this layer.");
 			return CNET_ERR_NIFACE;
 		}
-
-		pcap_freealldevs(localdevs);
 
 		ULONG oid = OID_802_3_CURRENT_ADDRESS;
 		size_t len = 6;
