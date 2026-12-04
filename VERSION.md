@@ -1,6 +1,6 @@
 # VERSION
 ---
-Current Version: CNET-1.98.01-Pre-release
+Current Version: CNET-1.98.21-RC
 ---
 # Versions
 ---
@@ -41,3 +41,5 @@ adds 2 functions in _private.h:
 CNET-1.93.21-Beta: fixed some bugs and rewrited cnet_endian.h file
 
 CNET-1.98.01-Pre-release: Fixed some bugs, added many usefull functions and deleted some bad functions. Tested Eth/IP/TCP, Eth/IP/UDP/OPTIONS protocols.
+
+CNET-1.98.21-RC: Updated documentation.
