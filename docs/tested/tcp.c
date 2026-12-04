@@ -1,7 +1,5 @@
 #include <cnet.h>
 
-// Currently Unworked
-
 #define IPC "127.0.0.1"
 #define MACC "00:00:00:00:00:00"
 #define SPORT 12345
@@ -32,50 +30,58 @@ int main() {
     struct cnet_ether *eth = CNET_EXTRA_LAYER(struct cnet_ether, pkt, &offset);
     struct cnet_ip *ip = CNET_EXTRA_LAYER(struct cnet_ip, pkt, &offset);
     struct cnet_tcp *tcp = CNET_EXTRA_LAYER(struct cnet_tcp, pkt, &offset);
+    CNET_MEMSET(eth, sizeof(*eth));
+    CNET_MEMSET(ip, sizeof(*ip));
+    CNET_MEMSET(tcp, sizeof(*tcp));
 
-    union cnet_packet_fast_config fcnf;
+    CNET_PACKET_TNETW_REGISTER(eth, next, CNET_ETH_IP);
 
-    CNET_MEMSET(&fcnf, sizeof(fcnf));
-    // Ethernet
-    fcnf.eth.next = (int)CNET_ETH_IP;
-    CNET_HELPER_SET_ETH_SRC(&fcnf, MACC);
-    CNET_HELPER_SET_ETH_DST(&fcnf, MACC);
+    /*
+    OR
 
-    if (CNET_PACKET_ETHER_FAST_SET(&fcnf, eth) != CNET_SCFL) {
+    eth->next = CNET_ETH_IP;
+    CNET_PACKET_TNETW_REGISTER(eth, next, NULL);
+    */
+    
+    struct cnet_ether_bytes smac, dmac;
+    CNET_MAC_BYTES(&smac, MACC);
+    CNET_MAC_BYTES(&dmac, MACC);
+    CNET_SET_SMAC(eth, &smac);
+    CNET_SET_DMAC(eth, &dmac);
+
+    ip->ihl = 5;
+    ip->version = CNET_IP_VERSION;
+    CNET_PACKET_TNETW_REGISTER(ip, type, CNET_IP_TYPE);
+    CNET_PACKET_TNETW_REGISTER(ip, len, sizeof(struct cnet_ip)+sizeof(struct cnet_tcp));
+    CNET_PACKET_TNETW_REGISTER(ip, id, 12345);
+    CNET_PACKET_TNETW_REGISTER(ip, frag, 0);
+    CNET_PACKET_TNETW_REGISTER(ip, ttl, CNET_IP_TTL); // 64
+    CNET_PACKET_TNETW_REGISTER(ip, proto, CNET_IP_TCP);
+
+    struct cnet_ip_bytes sip, dip;
+    CNET_IP_BYTES(&sip, IPC);
+    CNET_IP_BYTES(&dip, IPC);
+
+    ip->CNET_IP_MACROS_SRC32 = sip.bytes.b32its;
+	ip->CNET_IP_MACROS_DST32 = dip.bytes.b32its;
+    ip->sum = CNET_L3_CSUM(ip, sizeof(*ip));
+
+    CNET_PACKET_TNETW_REGISTER(tcp, src, SPORT);
+    CNET_PACKET_TNETW_REGISTER(tcp, dst, DPORT);
+    CNET_PACKET_TNETW_REGISTER(tcp, seq, 1);
+    CNET_PACKET_TNETW_REGISTER(tcp, aseq, 0);
+    tcp->doff = CNET_TCP_DOFF;
+    tcp->res = CNET_TCP_RES;
+    tcp->flags = CNET_TCP_SYN;
+    CNET_PACKET_TNETW_REGISTER(tcp, win, CNET_TCP_WIN);
+    CNET_PACKET_TNETW_REGISTER(tcp, uptr, 0);
+
+	tcp->sum = CNET_L4_CSUM(CNET_ETH_IP, ip, tcp, sizeof(*tcp));
+
+    if (CNET_PACKET_MALFORMED_VERIFY(ip->len, sizeof(struct cnet_tcp)) != CNET_SCFL) {
+        fprintf(stderr, "MALFORMED/PACKET.\n");
         return 1;
     }
-
-    CNET_MEMSET(&fcnf, sizeof(fcnf));
-    // IPv4
-    fcnf.ip.type = (int)CNET_IP_TYPE;
-    fcnf.ip.ttl = (int)CNET_IP_TTL;
-    fcnf.ip.frag = 0;
-    fcnf.ip.id = 1234;
-    fcnf.ip.proto = (int)CNET_IP_TCP;
-
-    CNET_HELPER_SET_IP_SRC(&fcnf, IPC);
-    CNET_HELPER_SET_IP_DST(&fcnf, IPC);
-
-    if (CNET_PACKET_IP_FAST_SET(&fcnf, ip, CNET_IP_NOPTIONS) != CNET_SCFL) {
-        return 1;
-    }
-
-    CNET_MEMSET(&fcnf, sizeof(fcnf));
-    // TCP
-    fcnf.tcp.src = SPORT;
-    fcnf.tcp.dst = DPORT;
-    fcnf.tcp.seq = (uint32_t)12345;
-    fcnf.tcp.aseq = 0x00000000;
-    fcnf.tcp.doff = (int)CNET_TCP_DOFF;
-    fcnf.tcp.flags = CNET_TCP_SYN;
-    fcnf.tcp.win = (int)CNET_TCP_WIN;
-    fcnf.tcp.uptr = 0;
-
-    if (CNET_PACKET_TCP_FAST_SET(&fcnf, tcp, ip, CNET_ETH_IP) != CNET_SCFL) {
-        return 1;
-    }
-
-    CNET_MEMSET(&fcnf, sizeof(fcnf));
 
     CNET_SIZE_SET(&buff, 0, offset);
 

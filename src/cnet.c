@@ -772,18 +772,16 @@ void CNET_SCTP_CSUM(void *sctp, size_t len)
 	nsctp->sum = csum;
 }
 
-void CNET_MAC_BYTES(void *ceth, char mac[])
+void CNET_MAC_BYTES(struct cnet_ether_bytes *ether_b, char mac[])
 {
-	struct cnet_ether_bytes *cether = (struct cnet_ether_bytes *)ceth;
-	CNET_MEMSET(cether, sizeof(*cether));
-	sscanf(mac, "%hhu:%hhu:%hhu:%hhu:%hhu:%hhu", &cether->bytes[0], &cether->bytes[1], &cether->bytes[2], &cether->bytes[3], &cether->bytes[4], &cether->bytes[5]);
+	CNET_MEMSET(ether_b, sizeof(*ether_b));
+	sscanf(mac, "%hhu:%hhu:%hhu:%hhu:%hhu:%hhu", &ether_b->bytes[0], &ether_b->bytes[1], &ether_b->bytes[2], &ether_b->bytes[3], &ether_b->bytes[4], &ether_b->bytes[5]);
 }
 
-void CNET_IP_BYTES(void *cipb, char sip[])
+void CNET_IP_BYTES(struct cnet_ip_bytes *ip_b, char sip[])
 {
-	struct cnet_ip_bytes *cipbyte = (struct cnet_ip_bytes *)cipb;
-	CNET_MEMSET(cipbyte, sizeof(*cipbyte));
-	sscanf(sip, "%hhu.%hhu.%hhu.%hhu", &cipbyte->bytes.b8its[0], &cipbyte->bytes.b8its[1], &cipbyte->bytes.b8its[2], &cipbyte->bytes.b8its[3]);
+	CNET_MEMSET(ip_b, sizeof(*ip_b));
+	sscanf(sip, "%hhu.%hhu.%hhu.%hhu", &ip_b->bytes.b8its[0], &ip_b->bytes.b8its[1], &ip_b->bytes.b8its[2], &ip_b->bytes.b8its[3]);
 }
 
 uint16_t CNET_L3_CSUM(void *ndata, size_t nlen)

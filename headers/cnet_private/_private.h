@@ -4,6 +4,13 @@
 #include <stdint.h>
 #include <time.h>
 
+#define CNET_FIELD_ID_(field) _Generic((field), \
+    uint8_t: 1, \
+    uint16_t: 2, \
+    uint32_t: 3, \
+    uint64_t: 4 \
+)
+
 static inline double _cnet_get_mono_fs(void)
 {
     struct timespec ts;

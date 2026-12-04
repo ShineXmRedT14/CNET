@@ -73,28 +73,29 @@ extern "C" {
 
 static inline int IP_IHL_CODE(int data);
 static inline int IP_IHL_DECODE(int data);
-static inline void CNET_IPV6_VTC(void *ipv6, struct cnet_dipv6 *dipv6);
-static inline void CNET_ICMPV6_RSO(void *icmpv6, struct cnet_dicmpv6 *dicmpv6);
-static inline void CNET_VLAN_VDP(void *vlan, struct cnet_dvlan *dvlan);
-static inline void CNET_DIRECT_SWAP16(uint8_t *uptr, size_t id);
-static inline void CNET_DIRECT_SWAP32(uint8_t *uptr, size_t id);
-static inline void CNET_RAND_IP(void *nip);
-static inline void CNET_RAND_MAC(void *nmac);
-static inline void CNET_SET_SMAC(void *eth, void *sbytes);
-static inline void CNET_SET_DMAC(void *eth, void *dbytes);
+static inline void CNET_IPV6_VTC(struct cnet_ipv6 *ipv6, struct cnet_dipv6 *dipv6);
+static inline void CNET_ICMPV6_RSO(struct cnet_icmpv6 *icmpv6, struct cnet_dicmpv6 *dicmpv6);
+static inline void CNET_VLAN_VDP(struct cnet_vlan *vlan, struct cnet_dvlan *dvlan);
+static inline void CNET_RAND_IP(struct cnet_ip_bytes *ip_b);
+static inline void CNET_RAND_MAC(struct cnet_ether_bytes *ether_b);
+static inline void CNET_SET_DMAC(struct cnet_ether *eth, struct cnet_ether_bytes *ether_b);
+static inline void CNET_SET_SMAC(struct cnet_ether *eth, struct cnet_ether_bytes *ether_b);
 static inline void CNET_MEMSET(void *cstruct, size_t nlen);
 static inline uint16_t CNET_BIG16(uint16_t bdata);
 static inline uint16_t CNET_LITTLE16(uint16_t bdata);
 static inline uint32_t CNET_BIG32(uint32_t bdata);
 static inline uint32_t CNET_LITTLE32(uint32_t bdata);
+static inline uint64_t CNET_BIG64(uint64_t bdata);
+static inline uint64_t CNET_LITTLE64(uint64_t bdata);
 static inline void *CNET_CREATE_LAYER(uint8_t *pkt, int *offset, int size);
+static inline void CNET_PACKET_TNETW_ORDER(int tf, void *pointer);
 
 uint32_t CNET_GET_IP_TIMESTAMP(void);
 uint16_t CNET_L3_CSUM(void *ndata, size_t nlen);
 uint16_t CNET_L4_CSUM(uint16_t type, void *l3, void *l4, size_t len);
 static inline size_t CNET_UDP_FORMAT_PAYLOAD(struct cnet_udp_payload *udp_payload, char *raw, int *offset);
-void CNET_IP_BYTES(void *cipb, char sip[]);
-void CNET_MAC_BYTES(void *ceth, char mac[]);
+void CNET_MAC_BYTES(struct cnet_ether_bytes *ether_b, char mac[]);
+void CNET_IP_BYTES(struct cnet_ip_bytes *ip_b, char sip[]);
 void CNET_FRAME_FCS(struct cnet_frame_fcs *ffcs, void *data, size_t len);
 void CNET_SCTP_CSUM(void *sctp, size_t len);
 void CNET_PACKET_IP_FAST_SET_TIMESTAMP(struct cnet_ip_timestamp *timestamp, uint8_t custom, char *ip);
@@ -103,6 +104,7 @@ void CNET_EXPAND(struct cnet_expand_info *info);
 int CNET_RAND(int min, int max);
 
 struct cnet_ntp_dtime CNET_NTP_TIMESTAMP(void);
+static inline cnet_errno_t CNET_PACKET_MALFORMED_VERIFY(size_t l3_len, size_t l4_len);
 
 #if defined(CNET_PLATFORM_LINUX)
     static inline struct sockaddr_in CNET_SOCK_ADDR_IN(struct cnet_ip *cip);
@@ -233,6 +235,12 @@ struct cnet_ntp_dtime CNET_NTP_TIMESTAMP(void);
 #error "cnet.h: platform error."
 #endif
 
+static inline cnet_errno_t CNET_PACKET_MALFORMED_VERIFY(size_t l3_len, size_t l4_len)
+{
+	if (l3_len < l4_len) return CNET_PACKET_MALFORMED;
+	return CNET_SCFL;
+}
+
 static inline size_t CNET_UDP_FORMAT_PAYLOAD(struct cnet_udp_payload *udp_payload, char *raw, int *offset)
 {
 	size_t payload_len = strlen(raw);
@@ -253,6 +261,30 @@ static inline void *CNET_CREATE_LAYER(uint8_t *pkt, int *offset, int size)
 
 	return data;
 }
+
+#define CNET_PACKET_TNETW_REGISTER(structure, field, data) (void)({ \
+	__label__ cnet_packet_exit_; \
+	int cnet_tf_ = CNET_FIELD_ID_((structure)->field); \
+	__typeof__(data) cnet_temp_data_ = (data); \
+	\
+	if ((uintptr_t)(cnet_temp_data_) != (uintptr_t)(0)) { \
+	    if (cnet_temp_data_ < 0) { \
+		    fprintf(stderr, "CNET_PACKET_TNETW_REGISTER - Error, data value < 0.\n"); \
+		    goto cnet_packet_exit_; \
+	    } \
+	    \
+	    __typeof__((structure)->field) check_ = (__typeof__((structure)->field))(cnet_temp_data_); \
+	    if (check_ != cnet_temp_data_) { \
+		    fprintf(stderr, "CNET_PACKET_TNETW_REGISTER - Error, very big data value.\n"); \
+		    goto cnet_packet_exit_; \
+	    } \
+	    \
+	    (structure)->field = (check_); \
+	} \
+	\
+	CNET_PACKET_TNETW_ORDER(cnet_tf_, (void *)&((structure)->field)); \
+	cnet_packet_exit_:; \
+})
 
 #define CNET_EXTRA_LAYER(structure, pkt, offset) ({ \
     volatile int *_tmp_offset = (offset); \
@@ -275,6 +307,39 @@ struct cnet_ip *ip = CNET_EXTRA_LAYER(struct cnet_ip, pkt, &offset);
 struct cnet_tcp *tcp = CNET_EXTRA_LAYER(struct cnet_tcp, pkt, &offset);
 */
 
+static inline void CNET_PACKET_TNETW_ORDER(int tf, void *pointer)
+{
+	if (!pointer) {
+		fprintf(stderr, "CNET_STRUCTURE_TNETW_ORDER - Error, NULL pointer.\n");
+		return;
+	}
+
+	switch (tf) {
+		case 1:break;
+		case 2: {
+		  uint16_t *casted = (uint16_t *)pointer;
+		  *casted = CNET_BIG16((uint16_t)*casted);
+		  break;
+		}
+
+		case 3: {
+		  uint32_t *casted = (uint32_t *)pointer;
+		  *casted = CNET_BIG32((uint32_t)*casted);
+		  break;
+		}
+
+		case 4: {
+		  uint64_t *casted = (uint64_t *)pointer;
+		  *casted = CNET_BIG64((uint64_t)*casted);
+		  break;
+		}
+		
+		default:
+		  fprintf(stderr, "CNET_STRUCTURE_TNETW_ORDER - Invalid type of field.\n");
+		  break;
+	}
+}
+
 static inline int IP_IHL_CODE(int data) {
 	return data*4;
 }
@@ -283,25 +348,22 @@ static inline int IP_IHL_DECODE(int data) {
 	return data/4;
 }
 
-static inline void CNET_IPV6_VTC(void *ipv6, struct cnet_dipv6 *dipv6)
+static inline void CNET_IPV6_VTC(struct cnet_ipv6 *ipv6, struct cnet_dipv6 *dipv6)
 {
-	struct cnet_ipv6 *cipv6 = (struct cnet_ipv6 *)ipv6;
 	uint32_t nvtc = (uint32_t)(dipv6->version & 0x0F) << 28 | (uint32_t)(dipv6->tc & 0xFF) << 20 | (uint32_t)(dipv6->flow & 0xFFFFF);
-	cipv6->vtc = CNET_BIG32(nvtc);
+	ipv6->vtc = CNET_BIG32(nvtc);
 }
 
-static inline void CNET_ICMPV6_RSO(void *icmpv6, struct cnet_dicmpv6 *dicmpv6)
+static inline void CNET_ICMPV6_RSO(struct cnet_icmpv6 *icmpv6, struct cnet_dicmpv6 *dicmpv6)
 {
-	struct cnet_icmpv6 *cicmpv6 = (struct cnet_icmpv6 *)icmpv6;
 	uint32_t nrso = ((uint32_t)(dicmpv6->r & 0x1) << 2 | (uint32_t)(dicmpv6->s & 0x1) << 1 | (uint32_t)(dicmpv6->o & 0x1)) << 29;
-	cicmpv6->CNET_ICMPV6_MACROS_NA.rso = CNET_BIG32(nrso);
+	icmpv6->CNET_ICMPV6_MACROS_NA.rso = CNET_BIG32(nrso);
 }
 
-static inline void CNET_VLAN_VDP(void *vlan, struct cnet_dvlan *dvlan)
+static inline void CNET_VLAN_VDP(struct cnet_vlan *vlan, struct cnet_dvlan *dvlan)
 {
-	struct cnet_vlan *cvlan = (struct cnet_vlan *)vlan;
 	uint16_t nvdp = (uint16_t)(dvlan->p & 0x7) << 13 | (uint16_t)(dvlan->d & 0x1) << 12 | (uint16_t)(dvlan->v & 0x0FFF);
-	cvlan->vdp = CNET_BIG16(nvdp);
+	vlan->vdp = CNET_BIG16(nvdp);
 }
 
 static inline void CNET_DIRECT_SWAP16(uint8_t *uptr, size_t id)
@@ -311,57 +373,36 @@ static inline void CNET_DIRECT_SWAP16(uint8_t *uptr, size_t id)
 	uptr[id+1] = tmp;
 }
 
-static inline void CNET_DIRECT_SWAP32(uint8_t *uptr, size_t id)
-{
-	uint8_t tmp_i0 = uptr[id];
-	uint8_t tmp_i1 = uptr[id+1];
-
-	uptr[id] = uptr[id+2];
-	uptr[id+2] = tmp_i0;
-	uptr[id+1] = uptr[id+3];
-	uptr[id+3] = tmp_i1;
-}
-
 static inline void CNET_MEMSET(void *bdata, size_t nlen)
 {
 	uint8_t *bytes = (uint8_t *)bdata;
 	for (size_t i = 0; i < nlen; i++) {bytes[i]=0;}
 }
 
-static inline void CNET_RAND_IP(void *nip)
+static inline void CNET_RAND_IP(struct cnet_ip_bytes *ip_b)
 {
-	struct cnet_ip_bytes *cip = (struct cnet_ip_bytes *)nip;
-
-	for (int i = 0; i < 4; i++) {cip->bytes.b8its[i]=(uint8_t)(CNET_RAND(0, 255));}
+	for (int i = 0; i < 4; i++) {ip_b->bytes.b8its[i]=(uint8_t)(CNET_RAND(0, 255));}
 }
 
-static inline void CNET_RAND_MAC(void *nmac)
+static inline void CNET_RAND_MAC(struct cnet_ether_bytes *ether_b)
 {
-	struct cnet_ether_bytes *ceth = (struct cnet_ether_bytes *)nmac;
-
-	for (int i = 0; i < 6; i++) {ceth->bytes[i]=(uint8_t)(CNET_RAND(0, 255));}
- ceth->bytes[0] = (ceth->bytes[0] & 0xFE) | 0x02;
+	for (int i = 0; i < 6; i++) {ether_b->bytes[i]=(uint8_t)(CNET_RAND(0, 255));}
+    ether_b->bytes[0] = (ether_b->bytes[0] & 0xFE) | 0x02;
 }
 
-static inline void CNET_SET_DMAC(void *eth, void *dbytes)
+static inline void CNET_SET_DMAC(struct cnet_ether *eth, struct cnet_ether_bytes *ether_b)
 {
-	struct cnet_ether *ether = (struct cnet_ether *)eth;
-	struct cnet_ether_bytes *ether_b = (struct cnet_ether_bytes *)dbytes;
-
 	for (int i = 0; i < 6; i++)
 	{
-		ether->dst[i] = ether_b->bytes[i];
+		eth->dst[i] = ether_b->bytes[i];
 	}
 }
 
-static inline void CNET_SET_SMAC(void *eth, void *sbytes)
+static inline void CNET_SET_SMAC(struct cnet_ether *eth, struct cnet_ether_bytes *ether_b)
 {
-	struct cnet_ether *ether = (struct cnet_ether *)eth;
-	struct cnet_ether_bytes *ether_b = (struct cnet_ether_bytes *)sbytes;
-
 	for (int i = 0; i < 6; i++)
 	{
-		ether->src[i] = ether_b->bytes[i];
+		eth->src[i] = ether_b->bytes[i];
 	}
 }
 
@@ -396,6 +437,42 @@ static inline uint32_t CNET_LITTLE32(uint32_t bdata)
 {
 #if __BYTE_ORDER == __BIG_ENDIAN
     return (uint32_t)((uint32_t)(bdata & 0x000000FF) << 24 | (bdata & 0x0000FF00) << 8 | (bdata & 0x00FF0000) >> 8 | (bdata & 0xFF000000) >> 24);
+#else
+    return bdata;
+#endif
+}
+
+static inline uint64_t CNET_BIG64(uint64_t bdata)
+{
+#if __BYTE_ORDER == __LITTLE_ENDIAN
+    return (uint64_t)(
+		(uint64_t)(bdata & 0x00000000000000FFULL) << 56 |
+		(bdata & 0x000000000000FF00ULL) << 40 |
+		(bdata & 0x0000000000FF0000ULL) << 24 |
+		(bdata & 0x00000000FF000000ULL) << 8 |
+		(bdata & 0xFF00000000000000ULL) >> 56 |
+		(bdata & 0x00FF000000000000ULL) >> 40 |
+		(bdata & 0x0000FF0000000000ULL) >> 24 |
+		(bdata & 0x000000FF00000000ULL) >> 8
+	);
+#else
+    return bdata;
+#endif
+}
+
+static inline uint64_t CNET_LITTLE64(uint64_t bdata)
+{
+#if __BYTE_ORDER == __BIG_ENDIAN
+    return (uint64_t)(
+		(uint64_t)(bdata & 0x00000000000000FF) << 56 |
+		(bdata & 0x000000000000FF00) << 40 |
+		(bdata & 0x0000000000FF0000) << 24 |
+		(bdata & 0x00000000FF000000) << 8 |
+		(bdata & 0xFF00000000000000) >> 56 |
+		(bdata & 0x00FF000000000000) >> 40 |
+		(bdata & 0x0000FF0000000000) >> 24 |
+		(bdata & 0x000000FF00000000) >> 8
+	);
 #else
     return bdata;
 #endif

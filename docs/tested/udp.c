@@ -1,7 +1,5 @@
 #include <cnet.h>
 
-// Currently unworked
-
 #define IPC "127.0.0.1"
 #define MACC "00:00:00:00:00:00"
 #define SPORT 12345
@@ -33,50 +31,44 @@ int main() {
     struct cnet_ip *ip = CNET_EXTRA_LAYER(struct cnet_ip, pkt, &offset);
     struct cnet_udp *udp = CNET_EXTRA_LAYER(struct cnet_udp, pkt, &offset);
     struct cnet_udp_payload *payload = CNET_EXTRA_LAYER(struct cnet_udp_payload, pkt, &offset);
-
-    union cnet_packet_fast_config fcnf;
-
-    CNET_MEMSET(&fcnf, sizeof(fcnf));
-    // Ethernet
-    fcnf.eth.next = (int)CNET_ETH_IP;
-    CNET_HELPER_SET_ETH_SRC(&fcnf, MACC);
-    CNET_HELPER_SET_ETH_DST(&fcnf, MACC);
-
-    if (CNET_PACKET_ETHER_FAST_SET(&fcnf, eth) != CNET_SCFL) {
-        return 1;
-    }
-
-    CNET_MEMSET(&fcnf, sizeof(fcnf));
-    // IPv4
-    fcnf.ip.type = (int)CNET_IP_TYPE;
-    fcnf.ip.ttl = (int)CNET_IP_TTL;
-    fcnf.ip.frag = 0;
-    fcnf.ip.id = 1234;
-    fcnf.ip.proto = (int)CNET_IP_UDP;
-
-    CNET_HELPER_SET_IP_SRC(&fcnf, IPC);
-    CNET_HELPER_SET_IP_DST(&fcnf, IPC);
-
-    if (CNET_PACKET_IP_FAST_SET(&fcnf, ip, CNET_IP_NOPTIONS) != CNET_SCFL) {
-        return 1;
-    }
-
-    CNET_MEMSET(&fcnf, sizeof(fcnf));
-    // UDP
-    /*
-    struct cnet_expand_info
-{
-    uint8_t *buffer;
-    size_t buffer_size;
-
-    void *main;
-    size_t main_count;
-
-    void *options[64];
-    size_t options_size[64];
-    size_t count;
-};*/
     size_t payload_len = CNET_UDP_FORMAT_PAYLOAD(payload, "Hello, CNET", &offset);
+
+    CNET_MEMSET(eth, sizeof(*eth));
+    CNET_MEMSET(ip, sizeof(*ip));
+    CNET_MEMSET(udp, sizeof(*udp));
+
+    CNET_PACKET_TNETW_REGISTER(eth, next, CNET_ETH_IP);
+
+    /*
+    OR
+
+    eth->next = CNET_ETH_IP;
+    CNET_PACKET_TNETW_REGISTER(eth, next, NULL);
+    */
+    
+    struct cnet_ether_bytes smac, dmac;
+    CNET_MAC_BYTES(&smac, MACC);
+    CNET_MAC_BYTES(&dmac, MACC);
+    CNET_SET_SMAC(eth, &smac);
+    CNET_SET_DMAC(eth, &dmac);
+
+    ip->ihl = 5;
+    ip->version = CNET_IP_VERSION;
+    CNET_PACKET_TNETW_REGISTER(ip, type, CNET_IP_TYPE);
+    CNET_PACKET_TNETW_REGISTER(ip, len, sizeof(struct cnet_ip)+sizeof(*udp)+payload_len);
+    CNET_PACKET_TNETW_REGISTER(ip, id, 12345);
+    CNET_PACKET_TNETW_REGISTER(ip, frag, 0);
+    CNET_PACKET_TNETW_REGISTER(ip, ttl, CNET_IP_TTL); // 64
+    CNET_PACKET_TNETW_REGISTER(ip, proto, CNET_IP_UDP);
+
+    struct cnet_ip_bytes sip, dip;
+    CNET_IP_BYTES(&sip, IPC);
+    CNET_IP_BYTES(&dip, IPC);
+
+    ip->CNET_IP_MACROS_SRC32 = sip.bytes.b32its;
+	ip->CNET_IP_MACROS_DST32 = dip.bytes.b32its;
+    ip->sum = CNET_L3_CSUM(ip, sizeof(*ip));
+
     struct cnet_expand_info exp;
     CNET_MEMSET(&exp, sizeof(exp));
 
@@ -94,12 +86,18 @@ int main() {
     exp.options_size[0] = payload_len;
     exp.count = 1;
 
+    CNET_PACKET_TNETW_REGISTER(udp, src, SPORT);
+    CNET_PACKET_TNETW_REGISTER(udp, dst, DPORT);
+    CNET_PACKET_TNETW_REGISTER(udp, len, buffer_len);
+    // IMPORTANTLY: Before you call EXPAND() function, please, fill udp structure, if not checksum might be incorrect
     CNET_EXPAND(&exp);
-    udp->src = CNET_BIG16(SPORT);
-    udp->dst = CNET_BIG16(DPORT);
-    udp->len = CNET_BIG16(buffer_len);
-    udp->sum = CNET_L4_CSUM(CNET_ETH_IP, (void *)ip, (void *)expand_buffer, buffer_len);
+    
+    udp->sum = CNET_L4_CSUM(CNET_ETH_IP, ip, expand_buffer, buffer_len);
 
+    if (CNET_PACKET_MALFORMED_VERIFY(ip->len, sizeof(*udp)) != CNET_SCFL) {
+        fprintf(stderr, "MALFORMED/PACKET.\n");
+        return 1;
+    }
 
     CNET_SIZE_SET(&buff, 0, offset);
 
